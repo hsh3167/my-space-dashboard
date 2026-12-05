@@ -20,22 +20,58 @@ try {
  console.log('PASS: synthetic XLSX compressed workbook parsed locally.');
 }finally{globalThis.DOMParser=prev;}
 
-// The private UI must never render data before login or after a lock, including an imported report.
+// Health requires only Google OAuth, not ProjectHub login; no data is requested without a token.
 const { mountHealth }=await import('../health/health-workspace.mjs');
 const dom=new JSDOM('<section id="health-workspace"></section>',{url:'https://synthetic.example.test/'});
-const globals={window:dom.window,document:dom.window.document,localStorage:dom.window.localStorage,location:dom.window.location,google:{accounts:{oauth2:{}}}};
+let callback, requested, calls=0, revoked=false;
+const globals={window:dom.window,document:dom.window.document,localStorage:dom.window.localStorage,location:dom.window.location,
+ google:{accounts:{oauth2:{
+   initTokenClient:config=>{assert.equal(config.scope,'https://www.googleapis.com/auth/drive.readonly');assert.equal(config.include_granted_scopes,false);callback=config.callback;return {requestAccessToken:options=>{requested=options;}};},
+   hasGrantedAllScopes:()=>true,revoke:(token,fn)=>{assert.equal(token,'SYNTHETIC_TOKEN');revoked=true;fn();}
+ }}},
+ fetch:async(url,options)=>{
+   calls++;assert.equal(options.headers.Authorization,'Bearer SYNTHETIC_TOKEN');assert.equal(options.credentials,'omit');assert.equal(options.cache,'no-store');
+   if(url.pathname.endsWith('/files')){
+     const q=url.searchParams.get('q');
+     const files=q.includes("name = '자기관리'")?[{id:'synthetic_folder',name:'자기관리',mimeType:'application/vnd.google-apps.folder'}]:[{id:'synthetic_report',name:'건강검진 결과.md',mimeType:'text/markdown',size:'100',capabilities:{canDownload:true}}];
+     return new Response(JSON.stringify({files}),{status:200});
+   }
+   assert.match(url.pathname,/\/files\/synthetic_report$/);
+   return new Response('# 합성 검진\n- 검진일: 2025-01-01\n## 합성 비공개 정보\n- SYNTHETIC_DRIVE_PRIVATE',{status:200});
+ }
+};
 const descriptors=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
 try {
  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+ localStorage.setItem('myspace.health.oauth-client.v1','synthetic.apps.googleusercontent.com');
  let signed=false,observer;
  dom.window.ProjectHub={signedIn:()=>signed,onAuthChange:fn=>{observer=fn;}};
  const root=document.querySelector('#health-workspace');mountHealth(root);
- assert.match(root.textContent,/개인 건강정보 보호/);assert.equal(root.querySelectorAll('input[type=file]').length,0);
- signed=true;observer(true);await Promise.resolve();await Promise.resolve();
- const input=root.querySelector('[data-health-file="checkup"]');assert.ok(input);
+ await Promise.resolve();await Promise.resolve();
+ assert.match(root.textContent,/My Space 로그인 없이/);
+ assert.equal(calls,0);assert.doesNotMatch(root.textContent,/SYNTHETIC_DRIVE_PRIVATE/);
+ assert.equal(root.querySelector('[data-health-action="connect"]').disabled,false);
+ root.querySelector('[data-health-action="connect"]').click();
+ assert.equal(requested.prompt,'');assert.equal(calls,0);
+ callback({access_token:'SYNTHETIC_TOKEN',expires_in:3600});
+ // Allow the mocked Drive listing/download promises to settle.
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(signed,false);assert.ok(calls>=3);assert.match(root.textContent,/SYNTHETIC_DRIVE_PRIVATE/);
+ assert.match(root.textContent,/동기화가 완료되었습니다/);
+ root.querySelector('[data-health-action="disconnect"]').click();
+ assert.equal(revoked,true);assert.doesNotMatch(root.textContent,/SYNTHETIC_DRIVE_PRIVATE/);
+ // Explicit browser file import still works without a site account or network.
+ const before=calls,input=root.querySelector('[data-health-file="checkup"]');assert.ok(input);
  Object.defineProperty(input,'files',{value:[{name:'synthetic.md',size:100,text:async()=> '# 합성 검진\n- 검진일: 2025-01-01\n## 합성 비공개 정보\n- SYNTHETIC_HEALTH_PRIVATE'}]});
  input.dispatchEvent(new dom.window.Event('change',{bubbles:true}));await new Promise(resolve=>setImmediate(resolve));
+ assert.match(root.textContent,/SYNTHETIC_HEALTH_PRIVATE/);assert.equal(calls,before);
+ root.querySelector('[data-health-action="clear"]').click();assert.doesNotMatch(root.textContent,/SYNTHETIC_HEALTH_PRIVATE/);
+ // A genuine site logout still clears any displayed records; initial logged-out state never blocks access.
+ signed=true;observer(true);
+ const second=root.querySelector('[data-health-file="checkup"]');
+ Object.defineProperty(second,'files',{value:[{name:'synthetic.md',size:100,text:async()=> '# 합성 검진\n- 검진일: 2025-01-01\n## 합성 비공개 정보\n- SYNTHETIC_HEALTH_PRIVATE'}]});
+ second.dispatchEvent(new dom.window.Event('change',{bubbles:true}));await new Promise(resolve=>setImmediate(resolve));
  assert.match(root.textContent,/SYNTHETIC_HEALTH_PRIVATE/);
- signed=false;observer(false);assert.doesNotMatch(root.textContent,/SYNTHETIC_HEALTH_PRIVATE/);assert.equal(root.querySelectorAll('input[type=file]').length,0);
- dom.window.dispatchEvent(new dom.window.Event('pagehide'));console.log('PASS: health UI locks and clears imported data on logout.');
+ signed=false;observer(false);assert.doesNotMatch(root.textContent,/SYNTHETIC_HEALTH_PRIVATE/);assert.ok(root.querySelector('[data-health-action="connect"]'));
+ console.log('PASS: Google-only OAuth, no anonymous Drive reads, local import, disconnect and logout clearing.');
 }finally{dom.window.dispatchEvent(new dom.window.Event('pagehide'));dom.window.close();for(const [k,d] of Object.entries(descriptors))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}
