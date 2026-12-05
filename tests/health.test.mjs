@@ -3,12 +3,12 @@ import { workbook } from './xlsx-fixture.mjs';
 import { readWorkbook } from '../health/health-data.mjs';
 import assert from 'node:assert/strict';
 import {parseInbody,parseCheckup} from '../health/health-data.mjs';
-const sheets=[{name:'�������',rows:[['�˻���','ü��(kg)','��ݱٷ�(kg)','ü���淮(kg)','ü�����(%)','InBody ����','BMI'],['2025-01-01',70,32,12,17.14,85,25],['2025-03-04',71,33,12,16.9,86,25.1],['2025-02-03',70.5,32.4,12.1,17.16,85,25.05]]},{name:'������ �м�',rows:[['������ ����(������) ��ȭ'],['����','2025-01-01','2025-02-03','2025-03-04','���� ���(kg)'],['����',3,3.1,3.2,0.1],['������ ü���淮 ��ȭ'],['����','2025-01-01','2025-02-03'],['����',1,0.9]]}];
+const sheets=[{name:'측정기록',rows:[['검사일','체중(kg)','골격근량(kg)','체지방량(kg)','체지방률(%)','InBody 점수','BMI'],['2025-01-01',70,32,12,17.14,85,25],['2025-03-04',71,33,12,16.9,86,25.1],['2025-02-03',70.5,32.4,12.1,17.16,85,25.05]]},{name:'부위별 분석',rows:[['부위별 근육(제지방) 변화'],['부위','2025-01-01','2025-02-03','2025-03-04','직전 대비(kg)'],['왼팔',3,3.1,3.2,0.1],['부위별 체지방량 변화'],['부위','2025-01-01','2025-02-03'],['왼팔',1,0.9]]}];
 const body=parseInbody(sheets);
 assert.equal(body.rows.length,3);assert.equal(body.rows.at(-1).date,'2025-03-04');assert.equal(body.rows.at(-1).muscle,33);assert.equal(body.rows.at(-1).score,86);assert.equal(body.segments.length,2);assert.equal(body.segments[0].values.at(-1).value,3.2);
-const parsed=parseCheckup('# ����\n- ������: 2025-04-01\n## ���\n### �索�� �˻�\n| �˻� �׸� | ��ȸ ��� | ���ع��� | ���� ��� |\n| --- | --- | --- | --- |\n| ����˻�(����)(����) | 91 mg/dL | 70?99 mg/dL | 89 |\n### ��������\n- �˻��� �ȳ�\n# ���� ���\n1. ����');
+const parsed=parseCheckup('# 검진\n- 검진일: 2025-04-01\n## 결과\n### 당뇨병 검사\n| 검사 항목 | 금회 결과 | 기준범위 | 과거 결과 |\n| --- | --- | --- | --- |\n| 혈당검사(정량)(식전) | 91 mg/dL | 70–99 mg/dL | 89 |\n### 추적검진\n- 검사기관 안내\n# 검토 요약\n1. 참고');
 assert.equal(parsed.date,'2025-04-01');assert.equal(parsed.keyMetrics.length,1);assert.equal(parsed.keyMetrics[0].value,'91 mg/dL');assert.equal(parsed.followups.length,2);
-assert.equal(parseInbody([{rows:[['�˻���','ü��(kg)','��ݱٷ�(kg)'],[45658,70,33]]}]).rows[0].date,'2025-01-01');
+assert.equal(parseInbody([{rows:[['검사일','체중(kg)','골격근량(kg)'],[45658,70,33]]}]).rows[0].date,'2025-01-01');
 assert.equal(parseInbody([]).rows.length,0);
 console.log('PASS: InBody rows, date sorting, Excel serial dates, segments, checkup sections and comparison entries.');
 
@@ -19,3 +19,23 @@ try {
  assert.equal(data.rows.length,2);assert.equal(data.rows[0].date,'2025-01-01');assert.equal(data.rows[1].score,86);
  console.log('PASS: synthetic XLSX compressed workbook parsed locally.');
 }finally{globalThis.DOMParser=prev;}
+
+// The private UI must never render data before login or after a lock, including an imported report.
+const { mountHealth }=await import('../health/health-workspace.mjs');
+const dom=new JSDOM('<section id="health-workspace"></section>',{url:'https://synthetic.example.test/'});
+const globals={window:dom.window,document:dom.window.document,localStorage:dom.window.localStorage,location:dom.window.location,google:{accounts:{oauth2:{}}}};
+const descriptors=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+try {
+ for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+ let signed=false,observer;
+ dom.window.ProjectHub={signedIn:()=>signed,onAuthChange:fn=>{observer=fn;}};
+ const root=document.querySelector('#health-workspace');mountHealth(root);
+ assert.match(root.textContent,/개인 건강정보 보호/);assert.equal(root.querySelectorAll('input[type=file]').length,0);
+ signed=true;observer(true);await Promise.resolve();await Promise.resolve();
+ const input=root.querySelector('[data-health-file="checkup"]');assert.ok(input);
+ Object.defineProperty(input,'files',{value:[{name:'synthetic.md',size:100,text:async()=> '# 합성 검진\n- 검진일: 2025-01-01\n## 합성 비공개 정보\n- SYNTHETIC_HEALTH_PRIVATE'}]});
+ input.dispatchEvent(new dom.window.Event('change',{bubbles:true}));await new Promise(resolve=>setImmediate(resolve));
+ assert.match(root.textContent,/SYNTHETIC_HEALTH_PRIVATE/);
+ signed=false;observer(false);assert.doesNotMatch(root.textContent,/SYNTHETIC_HEALTH_PRIVATE/);assert.equal(root.querySelectorAll('input[type=file]').length,0);
+ dom.window.dispatchEvent(new dom.window.Event('pagehide'));console.log('PASS: health UI locks and clears imported data on logout.');
+}finally{dom.window.dispatchEvent(new dom.window.Event('pagehide'));dom.window.close();for(const [k,d] of Object.entries(descriptors))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}
