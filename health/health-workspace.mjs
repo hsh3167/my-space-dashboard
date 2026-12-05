@@ -59,23 +59,22 @@ export function mountHealth(root){
   const hub=window.ProjectHub;
   let active=!root.hidden, token='',expires=0, revision=0, controller=null, timer=null, expiryTimer=null, busy=false, oauthReady=false, connecting=false, message='', inbody=null, inbodyFile=null, reports=[],reportIndex=0,lastSync=null, source='';
   let clientId=getStoredId(),folderId='';
-  const authorized=()=>hub?.signedIn()===true;
+  // Health uses Google's separate read-only authorization; the public site itself reveals no records.
+  let wasSignedIn=hub?.signedIn()===true;
   const connected=()=>!!token&&Date.now()<expires;
   const clearData=()=>{inbody=null;inbodyFile=null;reports=[];reportIndex=0;lastSync=null;source='';};
   const cancelWork=()=>{revision++;controller?.abort();controller=null;busy=false;connecting=false;};
   function lock(){cancelWork();token='';expires=0;clearTimeout(expiryTimer);clearData();message='';folderId='';render();}
   function render(){
     if(!active){root.replaceChildren();return;}
-    const signed=authorized();
-    const header=`<header class="health-heading"><div><span class="health-eyebrow">PRIVATE HEALTH WORKSPACE</span><h1>나의 건강을, <em>한눈에.</em></h1><p>체성분의 변화와 건강검진 기록을 한 공간에서 관리합니다.</p></div><span class="health-badge">${signed?'● 본인 전용':'🔒 로그인 필요'}</span></header>`;
-    if(!signed){root.innerHTML=header+`<section class="health-panel health-lock"><span class="health-lock-icon">◇</span><h2>개인 건강정보 보호</h2><p>인바디 및 검진 기록은 본인 계정 로그인 후에만 열 수 있습니다.</p><button class="primary-button" type="button" data-health-action="login">로그인</button></section>`;return;}
+    const header=`<header class="health-heading"><div><span class="health-eyebrow">PRIVATE HEALTH WORKSPACE</span><h1>나의 건강을, <em>한눈에.</em></h1><p>체성분의 변화와 건강검진 기록을 한 공간에서 관리합니다.</p></div><span class="health-badge">${connected()?'● Google 연결됨':source==='직접 불러오기'?'● 현재 브라우저':'🔒 Google 연결 필요'}</span></header>`;
     const details=`<details class="health-setup" ${!clientId?'open':''}><summary>Google Drive 연결 설정</summary><p>운영 웹페이지에는 기본 OAuth 클라이언트가 설정되어 있습니다. 별도 클라이언트를 사용한다면 아래 ID를 변경하세요. 클라이언트 비밀은 필요하지 않습니다.</p><ol><li><a class="health-link" href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener noreferrer">Google Drive API 활성화 ↗</a></li><li><a class="health-link" href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noopener noreferrer">OAuth 클라이언트 생성 ↗</a> · 웹 애플리케이션 · 테스트 사용자에 본인 Google 계정 추가</li><li>승인된 JavaScript 원본: <code>${esc(location.origin)}</code></li></ol><form data-health-form="config" class="health-config"><label>OAuth 클라이언트 ID<input name="clientId" value="${esc(clientId)}" required placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false"></label><label>자기관리 폴더 링크 또는 ID (선택)<input name="folderId" value="${esc(folderId)}" placeholder="자동 탐색: 자기관리" autocomplete="off"></label><button type="submit" class="primary-button">설정 저장</button></form><p class="health-muted">설정은 이 브라우저에 클라이언트 ID만 기억됩니다. Google 연결 시 Drive 읽기 전용 권한을 요청하며, 앱은 지정한 자기관리 폴더의 인바디 엑셀과 건강검진 정리 파일만 조회합니다.</p></details>`;
-    const controls=`<section class="health-panel health-connection"><div class="health-connection-top"><div><strong>Google Drive <span class="health-status ${connected()?'is-connected':''}">${connected()?'연결됨':'연결 안 됨'}</span></strong><p>${lastSync?'최근 동기화 '+esc(dateLabel(lastSync))+' · '+esc(source):'원본 변경을 반영하려면 연결 후 동기화하세요.'}</p></div><div class="health-actions">${connected()?`<button class="primary-button" data-health-action="sync" ${busy?'disabled':''}>${busy?'동기화 중…':'지금 동기화'}</button><button class="ghost-button" data-health-action="disconnect">연결 해제</button>`:`<button class="primary-button" data-health-action="connect" ${busy||connecting||!oauthReady||!clientId?'disabled':''}>${connecting?'Google 인증 중…':!oauthReady?'인증 모듈 준비 중…':'Google Drive 연결'}</button>`}</div></div>${message?`<p class="health-message" role="status">${esc(message)}</p>`:''}${details}<details class="health-setup"><summary>직접 파일 불러오기 (선택)</summary><p>Google API 설정 전에도 원본 파일을 브라우저에서 바로 열 수 있습니다. 서버로 업로드되지 않으며 새로고침·로그아웃하면 지워집니다.</p><div class="health-import"><label>인바디 엑셀 (.xlsx)<input type="file" data-health-file="inbody" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ${busy?'disabled':''}></label><label>건강검진 정리 파일 (.md / .txt)<input type="file" data-health-file="checkup" accept=".md,.txt,text/plain,text/markdown" multiple ${busy?'disabled':''}></label></div></details></section>`;
+    const controls=`<section class="health-panel health-connection"><div class="health-connection-top"><div><strong>Google Drive <span class="health-status ${connected()?'is-connected':''}">${connected()?'연결됨':'연결 안 됨'}</span></strong><p>${lastSync?'최근 동기화 '+esc(dateLabel(lastSync))+' · '+esc(source):'My Space 로그인 없이 Google Drive 연결만 하면 건강정보를 볼 수 있습니다.'}</p></div><div class="health-actions">${connected()?`<button class="primary-button" data-health-action="sync" ${busy?'disabled':''}>${busy?'동기화 중…':'지금 동기화'}</button><button class="ghost-button" data-health-action="disconnect">연결 해제</button>`:`<button class="primary-button" data-health-action="connect" ${busy||connecting||!oauthReady||!clientId?'disabled':''}>${connecting?'Google 인증 중…':!oauthReady?'인증 모듈 준비 중…':'Google Drive 연결'}</button>`}${source==='직접 불러오기'&&!connected()?'<button class="ghost-button" data-health-action="clear">표시 데이터 지우기</button>':''}</div></div>${message?`<p class="health-message" role="status">${esc(message)}</p>`:''}${details}<details class="health-setup"><summary>직접 파일 불러오기 (선택)</summary><p>Google API 설정 전에도 원본 파일을 브라우저에서 바로 열 수 있습니다. 서버로 업로드되지 않으며 새로고침·로그아웃하면 지워집니다.</p><div class="health-import"><label>인바디 엑셀 (.xlsx)<input type="file" data-health-file="inbody" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ${busy?'disabled':''}></label><label>건강검진 정리 파일 (.md / .txt)<input type="file" data-health-file="checkup" accept=".md,.txt,text/plain,text/markdown" multiple ${busy?'disabled':''}></label></div></details></section>`;
     const reportSelect=reports.length>1?`<div class="health-report-select"><label>검진 기록 <select data-health-report>${reports.map((r,i)=>`<option value="${i}" ${i===reportIndex?'selected':''}>${esc(r.report.date||r.file.name)}</option>`).join('')}</select></label></div>`:'';
-    root.innerHTML=header+controls+inbodyHTML(inbody,inbodyFile)+reportSelect+reportHTML(reports[reportIndex])+`<footer class="health-disclaimer">개인정보 보호: 건강정보와 Google 접근 토큰은 현재 브라우저 메모리에만 사용됩니다. 로그아웃 또는 세션 만료 시 표시와 저장 데이터를 제거합니다. GitHub에 수치, 파일 ID 또는 접근 토큰을 저장하지 않습니다.</footer>`;
+    root.innerHTML=header+controls+inbodyHTML(inbody,inbodyFile)+reportSelect+reportHTML(reports[reportIndex])+`<footer class="health-disclaimer">개인정보 보호: 건강정보와 Google 접근 토큰은 현재 브라우저 메모리에만 사용됩니다. 연결 해제, 페이지 종료 또는 Google 인증 만료 시 표시 데이터를 제거합니다. My Space 로그인은 필요하지 않습니다. GitHub에 수치, 파일 ID 또는 접근 토큰을 저장하지 않습니다.</footer>`;
   }
   async function request(path,params={},signal){
-    if(!authorized()||!connected())throw Error('Google Drive를 다시 연결해 주세요.');
+    if(!active||!connected())throw Error('Google Drive를 다시 연결해 주세요.');
     const url=new URL(path,API);for(const [k,v] of Object.entries(params))url.searchParams.set(k,v);
     const res=await fetch(url,{headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',signal});
     if(res.status===401){token='';expires=0;clearData();throw Error('Google 인증이 만료되었습니다. 다시 연결하세요.');}
@@ -92,9 +91,9 @@ export function mountHealth(root){
     const raw=await res.text();if(raw.length>2000000)throw Error('검진 문서가 너무 큽니다.');return parseCheckup(raw);
   }
   async function sync(){
-    if(!active||!authorized()||!connected()||busy)return;
+    if(!active||!connected()||busy)return;
     const rev=++revision;busy=true;message='';controller?.abort();controller=new AbortController();const {signal}=controller;render();
-    const valid=()=>rev===revision&&active&&authorized()&&connected();
+    const valid=()=>rev===revision&&active&&connected();
     try{
       let parent=folderId;
       if(!parent){const roots=await list(`name = '자기관리' and mimeType = '${FOLDER}' and 'me' in owners`,signal);if(roots.length!==1)throw Error(roots.length?'자기관리 폴더가 여러 개입니다. 연결 설정에 폴더 링크를 입력하세요.':'자기관리 폴더를 찾지 못했습니다. 연결 설정에 폴더 링크를 입력하세요.');parent=roots[0].id;}
@@ -113,38 +112,39 @@ export function mountHealth(root){
       const loaded=outcomes.slice(1).filter(x=>x.status==='fulfilled').map(x=>x.value).sort((a,b)=>(b.report.date||'').localeCompare(a.report.date||''));
       if(loaded.length||!reportFiles.length){reports=loaded;reportIndex=0;}
       lastSync=new Date().toISOString();source='Google Drive';message=failures?`${failures}개 파일을 읽지 못했습니다. 성공한 자료만 갱신했습니다.`:'동기화가 완료되었습니다.';
-    }catch(e){if(rev===revision&&active&&authorized()&&e.name!=='AbortError')message=e.message||'Drive 동기화 실패';}
+    }catch(e){if(rev===revision&&active&&e.name!=='AbortError')message=e.message||'Drive 동기화 실패';}
     finally{if(rev===revision){busy=false;controller=null;render();}}
   }
   function connect(){
-    if(!active||!authorized()||!clientId||!oauthReady||connecting)return;
+    if(!active||!clientId||!oauthReady||connecting)return;
     connecting=true;message='';render();const rev=revision;
-    const fail=()=>{if(rev===revision&&active&&authorized()){connecting=false;message='Google 인증이 완료되지 않았습니다. 계정과 OAuth 설정을 확인하세요.';render();}};
+    const fail=()=>{if(rev===revision&&active){connecting=false;message='Google 인증이 완료되지 않았습니다. 계정과 OAuth 설정을 확인하세요.';render();}};
     try{
       const client=globalThis.google.accounts.oauth2.initTokenClient({client_id:clientId,scope:SCOPE,include_granted_scopes:false,callback:resp=>{
-        if(rev!==revision||!active||!authorized())return;
+        if(rev!==revision||!active)return;
         if(resp.error||!resp.access_token||!globalThis.google.accounts.oauth2.hasGrantedAllScopes(resp,SCOPE)){fail();return;}
         token=resp.access_token;expires=Date.now()+Math.max(0,Number(resp.expires_in||3600)-20)*1000;connecting=false;clearTimeout(expiryTimer);
         expiryTimer=setTimeout(()=>{cancelWork();token='';expires=0;clearData();message='Google 인증 시간이 만료되었습니다.';render();},Math.max(0,expires-Date.now()));void sync();
       },error_callback:fail});
-      client.requestAccessToken({prompt:'select_account'});
+      // Previously authorized Google sessions can reconnect without a forced account chooser.
+      client.requestAccessToken({prompt:''});
     }catch{fail();}
   }
   function disconnect(){const old=token;lock();if(old)try{globalThis.google?.accounts?.oauth2?.revoke(old,()=>{});}catch{}message='Google 연결을 해제했습니다.';render();}
-  root.addEventListener('click',event=>{const action=event.target.closest('[data-health-action]')?.dataset.healthAction;if(action==='login'){hub?.openLogin();return;}if(!authorized())return;if(action==='connect')connect();if(action==='sync')void sync();if(action==='disconnect')disconnect();});
-  root.addEventListener('submit',event=>{if(event.target.dataset.healthForm!=='config')return;event.preventDefault();if(!authorized())return;const data=new FormData(event.target),id=String(data.get('clientId')||'').trim(),raw=String(data.get('folderId')||'').trim(),folder=raw.match(/\/folders\/([\w-]+)/)?.[1]||raw;if(!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(id)||(folder&&!/^[\w-]+$/.test(folder))){message='OAuth 클라이언트 ID와 폴더 링크를 확인하세요.';render();return;}lock();clientId=id;folderId=folder;setStoredId(id);message='연결 설정을 저장했습니다. Google Drive 연결을 눌러 주세요.';render();});
+  root.addEventListener('click',event=>{const action=event.target.closest('[data-health-action]')?.dataset.healthAction;if(!active)return;if(action==='connect')connect();if(action==='sync')void sync();if(action==='disconnect')disconnect();if(action==='clear'){lock();message='화면의 건강정보를 지웠습니다.';render();}});
+  root.addEventListener('submit',event=>{if(event.target.dataset.healthForm!=='config')return;event.preventDefault();if(!active)return;const data=new FormData(event.target),id=String(data.get('clientId')||'').trim(),raw=String(data.get('folderId')||'').trim(),folder=raw.match(/\/folders\/([\w-]+)/)?.[1]||raw;if(!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(id)||(folder&&!/^[\w-]+$/.test(folder))){message='OAuth 클라이언트 ID와 폴더 링크를 확인하세요.';render();return;}lock();clientId=id;folderId=folder;setStoredId(id);message='연결 설정을 저장했습니다. Google Drive 연결을 눌러 주세요.';render();});
   root.addEventListener('change',async event=>{
-    if(!authorized())return;
+    if(!active)return;
     if(event.target.matches('[data-health-report]')){reportIndex=Number(event.target.value)||0;render();return;}
     const kind=event.target.dataset.healthFile,files=Array.from(event.target.files||[]);if(!kind||!files.length||busy)return;
-    const rev=++revision;busy=true;render();try{if(files.some(f=>f.size>16*1024*1024))throw Error('16 MB 이하 파일만 열 수 있습니다.');if(kind==='inbody'){const next=parseInbody(await readWorkbook(await files[0].arrayBuffer()));if(!next.rows.length)throw Error('측정기록 표를 찾지 못했습니다.');if(rev!==revision||!authorized())return;inbody=next;inbodyFile={name:files[0].name};}else{const next=await Promise.all(files.slice(0,30).map(async f=>({file:{name:f.name},report:parseCheckup(await f.text())})));if(rev!==revision||!authorized())return;reports=next.sort((a,b)=>(b.report.date||'').localeCompare(a.report.date||''));reportIndex=0;}
+    const rev=++revision;busy=true;render();try{if(files.some(f=>f.size>16*1024*1024))throw Error('16 MB 이하 파일만 열 수 있습니다.');if(kind==='inbody'){const next=parseInbody(await readWorkbook(await files[0].arrayBuffer()));if(!next.rows.length)throw Error('측정기록 표를 찾지 못했습니다.');if(rev!==revision)return;inbody=next;inbodyFile={name:files[0].name};}else{const next=await Promise.all(files.slice(0,30).map(async f=>({file:{name:f.name},report:parseCheckup(await f.text())})));if(rev!==revision)return;reports=next.sort((a,b)=>(b.report.date||'').localeCompare(a.report.date||''));reportIndex=0;}
       lastSync=new Date().toISOString();source='직접 불러오기';message='파일을 읽었습니다. 현재 세션에만 표시됩니다.';
     }catch(e){if(rev===revision)message=e.message||'파일 읽기 실패';}finally{if(rev===revision){busy=false;render();}}
   });
-  function prepare(){if(active&&authorized()){void loadGIS().then(()=>{oauthReady=true;if(active&&authorized())render();}).catch(()=>{message='Google 인증 모듈을 불러오지 못했습니다. 직접 파일 불러오기는 이용할 수 있습니다.';render();});if(connected())void sync();}}
-  hub?.onAuthChange(signed=>{if(!signed)lock();else if(active){render();prepare();}});
+  function prepare(){if(active){void loadGIS().then(()=>{oauthReady=true;if(active)render();}).catch(()=>{message='Google 인증 모듈을 불러오지 못했습니다. 직접 파일 불러오기는 이용할 수 있습니다.';render();});if(connected())void sync();}}
+  hub?.onAuthChange(signed=>{const next=signed===true;if(wasSignedIn&&!next)lock();wasSignedIn=next;});
   window.addEventListener('myspace:workspace',e=>{const next=e.detail.tab==='health';if(next===active)return;active=next;if(!active){cancelWork();root.replaceChildren();}else{render();prepare();}});
-  timer=setInterval(()=>{if(active&&authorized()&&connected()&&!busy&&source!=='직접 불러오기')void sync();},5*60*1000);
+  timer=setInterval(()=>{if(active&&connected()&&!busy&&source!=='직접 불러오기')void sync();},5*60*1000);
   window.addEventListener('pagehide',()=>{clearInterval(timer);lock();});
   render();prepare();
 }
