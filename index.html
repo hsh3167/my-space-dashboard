@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="assets/assets.css">
   <link rel="stylesheet" href="obsidian.css">
   <link rel="stylesheet" href="projects.css">
+  <link rel="stylesheet" href="health/health.css">
 </head>
 <body>
   <div class="app-shell">
@@ -21,6 +22,7 @@
         <button class="nav-item active" data-tab="personal" type="button"><span class="nav-icon" data-icon="home"></span><span>개인용</span><span class="nav-shortcut">01</span></button>
         <button class="nav-item" data-tab="work" type="button"><span class="nav-icon" data-icon="briefcase"></span><span>업무용</span><span class="nav-shortcut">02</span></button>
         <button class="nav-item" data-tab="assets" type="button"><span class="nav-icon" data-icon="briefcase"></span><span>자산관리</span><span class="nav-shortcut">04</span></button>
+        <button class="nav-item" data-tab="health" type="button"><span class="nav-icon" data-icon="heart"></span><span>건강관리</span><span class="nav-shortcut">05</span></button>
       </nav>
       <div class="side-group-label secondary-group">QUICK ACTIONS</div>
       <nav class="side-nav" aria-label="빠른 작업">
@@ -49,17 +51,19 @@
         <div class="section-title-row"><div><h2 id="grid-heading">즐겨찾기 라이브러리</h2><p id="grid-subheading">필요한 도구를 카테고리별로 정리했습니다.</p></div><span class="link-counter" id="link-counter">0 LINKS</span></div>
         <div class="dashboard-grid" id="dashboard-grid" aria-live="polite"></div>
         <section id="asset-workspace" aria-label="자산관리 작업 공간" hidden></section>
+        <section id="health-workspace" aria-label="개인 건강관리 작업 공간" hidden></section>
         <footer class="footer"><span>© 2026 My Space · Built for everyday use</span><span>Made to grow with you <span class="footer-heart">✦</span></span></footer>
       </main>
     </div>
   </div>
 
   <dialog id="site-dialog" class="editor-dialog" aria-labelledby="dialog-title"><form id="site-form" method="dialog"><div class="dialog-top"><div><span class="dialog-eyebrow">CUSTOMIZE YOUR SPACE</span><h2 id="dialog-title">링크 추가</h2></div><button class="icon-close" id="close-dialog" type="button" aria-label="닫기">×</button></div><label for="edit-name">사이트 이름</label><input id="edit-name" name="name" placeholder="예: My Portfolio" maxlength="45" required><label for="edit-url">사이트 주소 (https://)</label><input id="edit-url" name="url" type="text" inputmode="url" placeholder="https://example.com"><label for="edit-category">카테고리</label><select id="edit-category" name="category"></select><p class="helper-text" id="form-note">주소가 비어 있으면 빈 슬롯으로 저장됩니다.</p><div class="dialog-actions"><button class="danger-button hidden" type="button" id="delete-site">삭제</button><div class="action-spacer"></div><button type="button" class="ghost-button" id="cancel-dialog">취소</button><button type="submit" class="primary-button">저장하기</button></div></form></dialog>
-  <dialog id="settings-dialog" class="editor-dialog" aria-labelledby="settings-title"><div class="dialog-top"><div><span class="dialog-eyebrow">PREFERENCES</span><h2 id="settings-title">대시보드 설정</h2></div><button class="icon-close" id="close-settings" type="button" aria-label="닫기">×</button></div><p class="settings-copy">개인 프로젝트 탭의 공개 프로젝트는 로그인 없이 볼 수 있습니다. 로그인하면 프로젝트를 편집하고 개인 메모·자산관리를 이용할 수 있습니다. 일반 즐겨찾기는 현재 브라우저에 저장됩니다.</p><div class="setting-item"><div><strong>데이터 백업</strong><small>현재 사이트 목록을 JSON으로 저장합니다.</small></div><button class="ghost-button" id="export-json-settings" type="button">내보내기</button></div><div class="setting-item"><div><strong>기본값으로 초기화</strong><small>추가·수정한 링크가 모두 초기 상태로 돌아갑니다.</small></div><button class="danger-outline-button" id="reset-data" type="button">초기화</button></div></dialog>
+  <dialog id="settings-dialog" class="editor-dialog" aria-labelledby="settings-title"><div class="dialog-top"><div><span class="dialog-eyebrow">PREFERENCES</span><h2 id="settings-title">대시보드 설정</h2></div><button class="icon-close" id="close-settings" type="button" aria-label="닫기">×</button></div><p class="settings-copy">개인 프로젝트 탭의 공개 프로젝트는 로그인 없이 볼 수 있습니다. 로그인하면 프로젝트를 편집하고 개인 메모·자산관리·건강관리를 이용할 수 있습니다. 일반 즐겨찾기는 현재 브라우저에 저장됩니다.</p><div class="setting-item"><div><strong>데이터 백업</strong><small>현재 사이트 목록을 JSON으로 저장합니다.</small></div><button class="ghost-button" id="export-json-settings" type="button">내보내기</button></div><div class="setting-item"><div><strong>기본값으로 초기화</strong><small>추가·수정한 링크가 모두 초기 상태로 돌아갑니다.</small></div><button class="danger-outline-button" id="reset-data" type="button">초기화</button></div></dialog>
   <input id="import-file" type="file" accept="application/json,.json" hidden>
   <div id="toast" role="status" aria-live="polite" class="toast" hidden></div>
   <script src="projects.js" defer></script>
   <script src="app.js" defer></script>
   <script type="module" src="assets/workspace.mjs"></script>
+  <script type="module" src="health/health-workspace.mjs"></script>
 </body>
 </html>
