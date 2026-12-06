@@ -18,3 +18,17 @@ test('Pages artifact contains only the static application and refuses privileged
     await assert.rejects(prepareSite(dir, { url: 'https://synthetic.supabase.co', publishableKey: 'sb_secret_should_never_be_published' }));
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+test('deploy build versions local CSS/JS so fresh HTML never pairs with a stale cached stylesheet', async () => {
+  const { mkdtemp, readFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { prepareSite } = await import('../scripts/prepare-site.mjs');
+  const dir = await mkdtemp(join(tmpdir(), 'myspace-site-'));
+  await prepareSite(dir, { url: '', publishableKey: '' });
+  const html = await readFile(join(dir, 'index.html'), 'utf8');
+  for (const ref of ['styles.css', 'banner.css', 'app.js', 'banner.js', 'assets/bookmark-sync.mjs']) {
+    assert.match(html, new RegExp(`="${ref.replace('.', '\\.')}\\?v=[0-9a-f]{10}"`), ref);
+  }
+  assert.doesNotMatch(html, /="(?!https?:)[^"?]+\.(css|js|mjs)"/, 'every local stylesheet/script is versioned');
+});

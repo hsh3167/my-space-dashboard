@@ -1,4 +1,5 @@
-import { mkdir, copyFile, writeFile, rm } from 'node:fs/promises';
+import { mkdir, copyFile, writeFile, readFile, rm } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import defaultConfig from '../assets/public-config.mjs';
@@ -17,6 +18,20 @@ export async function prepareSite(destination, config = defaultConfig) {
     await copyFile(new URL('../' + file, import.meta.url), resolve(destination, file));
   }
   await writeFile(resolve(destination, 'assets/public-config.mjs'), `// Public Supabase connection only. RLS protects financial data.\nexport default Object.freeze(${JSON.stringify(connection)});\n`);
+  await bustCache(destination);
+}
+
+// Append ?v=<content hash> to local CSS/JS references in index.html so a new deploy never pairs fresh HTML with a stale cached stylesheet or script.
+export async function bustCache(destination) {
+  const page = resolve(destination, 'index.html');
+  const html = await readFile(page, 'utf8');
+  const refs = [...new Set([...html.matchAll(/(?:href|src)="([^":?#]+\.(?:css|js|mjs))"/g)].map((m) => m[1]))];
+  let out = html;
+  for (const ref of refs) {
+    const hash = createHash('sha256').update(await readFile(resolve(destination, ref))).digest('hex').slice(0, 10);
+    out = out.replaceAll(`="${ref}"`, `="${ref}?v=${hash}"`);
+  }
+  await writeFile(page, out);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const config = { url: process.env.SUPABASE_URL || defaultConfig.url, publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || defaultConfig.publishableKey };
