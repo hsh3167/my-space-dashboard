@@ -53,7 +53,7 @@ async def main():
             ("amr-sim","AMR 동역학 시뮬레이션","simulation",[])
         ]
     ]
-    state = {"allowed": False, "verified": False, "financial": 0, "personal_sites": None, "imports": [], "fingerprints": set(), "delay": False}
+    state = {"allowed": False, "verified": False, "financial": 0, "personal_sites": None, "bookmarks": None, "imports": [], "fingerprints": set(), "delay": False}
     release = asyncio.Event()
     page_errors = []
     checks = []
@@ -90,7 +90,7 @@ async def main():
         else:
             assert state["verified"], "Financial request before owner authorization"
             assert request.headers.get("authorization") == f"Bearer {TOKEN}"
-            if not path.startswith(("/rest/v1/project_hub_projects", "/rest/v1/dashboard_personal_sites")):
+            if not path.startswith(("/rest/v1/project_hub_projects", "/rest/v1/dashboard_personal_sites", "/rest/v1/dashboard_bookmarks")):
                 state["financial"] += 1
             if path.startswith("/rest/v1/project_hub_projects"):
                 ident = None
@@ -120,6 +120,17 @@ async def main():
                     assert isinstance(body.get("sites"), list)
                     state["personal_sites"] = copy.deepcopy(body["sites"])
                     result = [{"sites": copy.deepcopy(state["personal_sites"])}]
+            elif path.startswith("/rest/v1/dashboard_bookmarks"):
+                if request.method == "GET":
+                    if "select=owner_id" in path:
+                        result = [] if state["bookmarks"] is None else [{"owner_id": "10000000-0000-4000-8000-000000000001"}]
+                    else:
+                        result = [] if state["bookmarks"] is None else [copy.deepcopy(state["bookmarks"])]
+                elif request.method in ("POST", "PATCH"):
+                    assert isinstance(body.get("links"), dict) and isinstance(body.get("usage"), dict)
+                    assert "projects" not in body["links"], "Project slots sync separately"
+                    state["bookmarks"] = {**(state["bookmarks"] or {}), **copy.deepcopy(body)}
+                    result = [copy.deepcopy(state["bookmarks"])]
             elif path.startswith("/rest/v1/asset_") and request.method == "GET":
                 table = path.split("?", 1)[0].split("_")[-1]
                 result = copy.deepcopy(data[table])
