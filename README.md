@@ -49,11 +49,21 @@ git push -u origin main
 
 **보안:** GitHub Pages에 공개된 파일은 누구나 볼 수 있습니다. 회사 내부 URL, 비밀번호, API 키, 기밀 자료 등을 코드/JSON 파일에 넣어 공개 저장소에 올리지 마세요. `localStorage` 역시 민감정보 저장용이 아닙니다.
 
+## 2026-12 업데이트
+
+- **배너**: 로보틱스 기구설계 엔지니어 콘셉트의 CAD 뷰포트. 로봇팔은 실제 순기구학(FK)으로 움직이고, 하단 상태바에 TCP 좌표·관절 각도·링크 수가 표시됩니다. 프로필(이니셜·이름·직무)은 `banner.js` 맨 위 `PROFILE`에서 수정합니다.
+- **사이트 아이콘**: 공개 사이트는 Google 아이콘 서비스로 파비콘을 표시합니다. `회사 시스템` 카테고리와 내부 주소(IP, `.local`, `.corp` 등)는 외부로 전송하지 않으며, 설정에서 끌 수 있습니다.
+- **자주 쓰는 링크**: 링크를 열 때마다 횟수를 기록해 검색창 아래에 사용 순으로 보여줍니다.
+- **즐겨찾기 클라우드 동기화**: 로그인하면 일반 즐겨찾기와 사용 기록이 Supabase `dashboard_bookmarks` 테이블로 동기화됩니다. 처음 한 번 Supabase SQL Editor에서 `supabase/migrations/006_dashboard_bookmarks.sql`을 실행하세요. 동기화 규칙: 처음 연결한 PC는 클라우드 내용을 받고 이 PC에서만 추가한 링크를 합칩니다. 이후에는 더 최근에 수정한 쪽이 반영되고, 사용 횟수는 기기별 기록을 합칩니다.
+- **단축키**: 숫자 `1`–`5`로 탭 전환, `Ctrl/⌘ + K` 검색.
+- **스타일 정리**: `styles.css`·`assets/assets.css`·`obsidian.css` 3중 덮어쓰기 구조를 `styles.css` 하나로 합쳤습니다(화면 결과 동일). 배너·자주 쓰는 링크·업무 배너 스타일은 `banner.css`에 있습니다.
+
 ## 편집 위치
 
 - `app.js` → `defaults()`에서 초기 카테고리 및 링크 변경
 - `app.js` → `CATEGORY_META`에서 카테고리 이름 변경
 - `styles.css` → `:root`에서 색상 및 전체 테마 변경
+- `banner.js` → `PROFILE`에서 이름·직무 변경, `banner.css` → 배너 디자인
 - `index.html` → 기본 레이아웃·메타데이터 변경
 
 ## 자산관리 작업 공간

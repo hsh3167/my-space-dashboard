@@ -4,14 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#08090a">
-  <meta name="description" content="My Space — 개인/업무 사이트를 한 곳에서 관리하는 다크 미니멀 대시보드">
+  <meta name="description" content="My Space — 로보틱스 기구설계 엔지니어의 개인 작업 공간 대시보드">
   <title>My Space — Personal Dashboard</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="assets/assets.css">
-  <link rel="stylesheet" href="obsidian.css">
   <link rel="stylesheet" href="projects.css">
   <link rel="stylesheet" href="health/health.css">
+  <link rel="stylesheet" href="banner.css">
 </head>
 <body>
   <div class="app-shell">
@@ -21,7 +23,7 @@
       <nav class="side-nav" aria-label="작업 공간">
         <button class="nav-item active" data-tab="personal" type="button"><span class="nav-icon" data-icon="home"></span><span>개인용</span><span class="nav-shortcut">01</span></button>
         <button class="nav-item" data-tab="work" type="button"><span class="nav-icon" data-icon="briefcase"></span><span>업무용</span><span class="nav-shortcut">02</span></button>
-        <button class="nav-item" data-tab="assets" type="button"><span class="nav-icon" data-icon="briefcase"></span><span>자산관리</span><span class="nav-shortcut">04</span></button>
+        <button class="nav-item" data-tab="assets" type="button"><span class="nav-icon" data-icon="wallet"></span><span>자산관리</span><span class="nav-shortcut">04</span></button>
         <button class="nav-item" data-tab="health" type="button"><span class="nav-icon" data-icon="heart"></span><span>건강관리</span><span class="nav-shortcut">05</span></button>
       </nav>
       <div class="side-group-label secondary-group">QUICK ACTIONS</div>
@@ -32,8 +34,8 @@
         <button class="nav-item secondary" id="import-json-trigger" type="button"><span class="nav-icon" data-icon="upload"></span><span>백업 불러오기</span></button>
       </nav>
       <div class="side-bottom">
-        <div class="sidebar-note"><span class="note-spark">✧</span><div><strong>Make it yours.</strong><p>매일 쓰는 공간을<br>조금 더 편리하게.</p></div></div>
-        <div class="profile"><div class="profile-avatar">M</div><span><strong>My Workspace</strong><small>Personal · Cloud sync</small></span><span class="status-dot"></span></div>
+        <div class="sidebar-note"><span class="note-spark">⚙</span><div><strong>Design. Build. Move.</strong><p>오늘 그린 선 하나가<br>내일 움직이는 로봇이 됩니다.</p></div></div>
+        <div class="profile"><div class="profile-avatar" id="profile-initial">H</div><span><strong id="profile-name">HSH</strong><small id="profile-role">Robotics · 기구설계</small></span><span class="status-dot"></span></div>
       </div>
     </aside>
 
@@ -44,25 +46,92 @@
       </header>
       <main class="content">
         <section class="hero" aria-label="소개 및 검색">
-          <div class="hero-copy"><div class="eyebrow"><span class="hero-status"></span> YOUR DIGITAL WORKSPACE <span class="eyebrow-rule"></span> <span id="hero-view">PERSONAL</span></div><h1 id="hero-title">모든 것을, <em>한 곳에.</em></h1><p id="hero-subtitle">자주 사용하는 웹사이트를 한곳에서.<br class="desktop-break"> 프로젝트는 별도 탭에서 확인하세요.</p></div>
-          <div class="hero-art" aria-hidden="true"><div class="orb-ring orb-ring-3"></div><div class="orb-ring orb-ring-2"></div><div class="orb-ring orb-ring-1"></div><div class="orb-core"></div><div class="orb-glimmer"></div></div>
+          <div class="hero-grid" aria-hidden="true"></div>
+          <span class="hero-corner c-tl" aria-hidden="true"></span><span class="hero-corner c-tr" aria-hidden="true"></span><span class="hero-corner c-bl" aria-hidden="true"></span><span class="hero-corner c-br" aria-hidden="true"></span>
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="hero-status"></span> ROBOTICS · MECHANICAL DESIGN <span class="eyebrow-rule"></span> <span id="hero-view">PERSONAL</span></div>
+            <h1 id="hero-title">설계하고, 만들고,<br><em>움직이게.</em></h1>
+            <p id="hero-subtitle">로봇의 구조를 설계하고, 코드로 움직임을 더하는<br class="desktop-break"> 기구설계 엔지니어의 작업 공간.</p>
+            <ul class="hero-tags" aria-label="전문 분야"><li><b>01</b>기구 설계 · 3D CAD</li><li><b>02</b>공차 · DFM</li><li><b>03</b>시제품 · 3D 프린팅</li><li><b>04</b>펌웨어 · 웹 개발</li></ul>
+            <div class="hero-actions"><button class="hero-btn primary" id="hero-search" type="button"><span data-icon="search"></span>빠른 검색<kbd data-kbd="search">Ctrl K</kbd></button><button class="hero-btn" id="hero-add" type="button"><span data-icon="plus"></span>링크 추가</button></div>
+          </div>
+          <figure class="hero-viewport" aria-hidden="true">
+            <figcaption class="vp-label"><span>VIEW</span> FRONT · ORTHO <span class="vp-sep">/</span> ARM-6 R3</figcaption>
+            <svg class="arm" viewBox="0 0 440 300" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="hatch-line"/></pattern>
+                <marker id="dim-arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 8 4 0 7z" class="dim-head"/></marker>
+              </defs>
+              <!-- ground + base -->
+              <line x1="60" y1="262" x2="252" y2="262" class="ground"/>
+              <rect x="112" y="262" width="116" height="9" fill="url(#hatch)"/>
+              <path d="M128 262 L145 233 H195 L212 262 Z" class="part"/>
+              <rect x="150" y="206" width="40" height="27" rx="5" class="part"/>
+              <line x1="170" y1="270" x2="170" y2="188" class="centerline"/>
+              <!-- dimensions -->
+              <line x1="128" y1="284" x2="212" y2="284" class="dim" marker-start="url(#dim-arrow)" marker-end="url(#dim-arrow)"/>
+              <line x1="128" y1="266" x2="128" y2="289" class="dim-ext"/><line x1="212" y1="266" x2="212" y2="289" class="dim-ext"/>
+              <text x="170" y="296" class="dim-text" text-anchor="middle">Ø 210</text>
+              <line x1="96" y1="262" x2="96" y2="200" class="dim" marker-start="url(#dim-arrow)" marker-end="url(#dim-arrow)"/>
+              <line x1="92" y1="200" x2="160" y2="200" class="dim-ext"/>
+              <text x="88" y="234" class="dim-text" text-anchor="end">155</text>
+              <!-- joint angle annotation -->
+              <line x1="170" y1="200" x2="236" y2="200" class="ref-line"/>
+              <path id="arc-j1" class="dim-arc" d=""/>
+              <text id="arc-j1-label" class="dim-text" x="0" y="0">0°</text>
+              <!-- tool path -->
+              <polyline id="arm-trail" class="trail" points=""/>
+              <!-- kinematic chain -->
+              <g id="arm-j1" transform="translate(170 200) rotate(-62)">
+                <rect x="-11" y="-11" width="132" height="22" rx="11" class="link"/>
+                <line x1="-20" y1="0" x2="128" y2="0" class="centerline"/>
+                <g id="arm-j2" transform="translate(110 0) rotate(58)">
+                  <rect x="-9" y="-9" width="101" height="18" rx="9" class="link"/>
+                  <line x1="-16" y1="0" x2="106" y2="0" class="centerline"/>
+                  <g id="arm-j3" transform="translate(92 0) rotate(20)">
+                    <rect x="-7" y="-7" width="24" height="14" rx="4" class="link"/>
+                    <path d="M17 -10 V10 M17 -10 H31 M17 10 H31" class="gripper"/>
+                    <circle cx="30" cy="0" r="2.6" class="tcp"/>
+                    <g class="joint"><circle r="7"/><circle r="2" class="joint-pin"/></g>
+                  </g>
+                  <g class="joint"><circle r="10"/><circle r="2.6" class="joint-pin"/><path d="M-15 0H15M0 -15V15" class="center-mark"/></g>
+                </g>
+                <g class="joint"><circle r="13"/><circle r="3" class="joint-pin"/><path d="M-19 0H19M0 -19V19" class="center-mark"/></g>
+              </g>
+              <!-- axis triad -->
+              <g class="triad" transform="translate(28 268)"><line x1="0" y1="0" x2="24" y2="0" class="ax-x"/><line x1="0" y1="0" x2="0" y2="-24" class="ax-z"/><circle r="3.4" class="ax-y"/><text x="28" y="3" class="ax-label">X</text><text x="-3" y="-28" class="ax-label">Z</text><text x="6" y="12" class="ax-label">Y</text></g>
+            </svg>
+            <div class="vp-titleblock"><div><small>DWG NO.</small><b>MS-001</b></div><div><small>REV</small><b>A</b></div><div><small>SCALE</small><b>1:5</b></div><div><small>DRAWN</small><b id="tb-drawn">HSH</b></div></div>
+          </figure>
+          <div class="hero-statusbar" aria-hidden="true">
+            <span class="sb-ready"><i></i>READY</span>
+            <span class="sb-tcp">TCP <b id="sb-x">X 0.0</b><b id="sb-z">Z 0.0</b></span>
+            <span class="sb-joints">J1 <b id="sb-j1">0.0°</b> J2 <b id="sb-j2">0.0°</b> J3 <b id="sb-j3">0.0°</b></span>
+            <span class="sb-units">UNITS mm · GRID 10</span>
+            <span class="sb-spacer"></span>
+            <span class="sb-count" id="sb-count">— LINKS</span>
+            <span class="sb-time" id="sb-time">--:-- KST</span>
+          </div>
         </section>
         <div class="search-wrap"><span class="search-icon" data-icon="search"></span><input id="site-search" placeholder="사이트 또는 카테고리 검색..." aria-label="사이트 검색" autocomplete="off"><span class="search-hint">Ctrl K</span><button id="clear-search" class="search-clear hidden" type="button" aria-label="검색 지우기">×</button></div>
-        <div class="section-title-row"><div><h2 id="grid-heading">즐겨찾기 라이브러리</h2><p id="grid-subheading">필요한 도구를 카테고리별로 정리했습니다.</p></div><span class="link-counter" id="link-counter">0 LINKS</span></div>
+        <section id="frequent" class="frequent" aria-label="자주 쓰는 링크" hidden></section>
+        <div class="section-title-row"><div><h2 id="grid-heading">즐겨찾기 라이브러리</h2><p id="grid-subheading">필요한 도구를 카테고리별로 정리했습니다.</p></div><div class="title-row-right"><button id="sync-chip" class="sync-chip" type="button" data-state="off"><i aria-hidden="true"></i><span>로그인하면 기기 간 동기화</span></button><span class="link-counter" id="link-counter">0 LINKS</span></div></div>
         <div class="dashboard-grid" id="dashboard-grid" aria-live="polite"></div>
         <section id="asset-workspace" aria-label="자산관리 작업 공간" hidden></section>
         <section id="health-workspace" aria-label="개인 건강관리 작업 공간" hidden></section>
-        <footer class="footer"><span>© 2026 My Space · Built for everyday use</span><span>Made to grow with you <span class="footer-heart">✦</span></span></footer>
+        <footer class="footer"><span>© <span id="footer-year">2026</span> My Space · Designed &amp; built by <span id="footer-name">HSH</span></span><span>Made to grow with you <span class="footer-heart">✦</span></span></footer>
       </main>
     </div>
   </div>
 
   <dialog id="site-dialog" class="editor-dialog" aria-labelledby="dialog-title"><form id="site-form" method="dialog"><div class="dialog-top"><div><span class="dialog-eyebrow">CUSTOMIZE YOUR SPACE</span><h2 id="dialog-title">링크 추가</h2></div><button class="icon-close" id="close-dialog" type="button" aria-label="닫기">×</button></div><label for="edit-name">사이트 이름</label><input id="edit-name" name="name" placeholder="예: My Portfolio" maxlength="45" required><label for="edit-url">사이트 주소 (https://)</label><input id="edit-url" name="url" type="text" inputmode="url" placeholder="https://example.com"><label for="edit-category">카테고리</label><select id="edit-category" name="category"></select><p class="helper-text" id="form-note">주소가 비어 있으면 빈 슬롯으로 저장됩니다.</p><div class="dialog-actions"><button class="danger-button hidden" type="button" id="delete-site">삭제</button><div class="action-spacer"></div><button type="button" class="ghost-button" id="cancel-dialog">취소</button><button type="submit" class="primary-button">저장하기</button></div></form></dialog>
-  <dialog id="settings-dialog" class="editor-dialog" aria-labelledby="settings-title"><div class="dialog-top"><div><span class="dialog-eyebrow">PREFERENCES</span><h2 id="settings-title">대시보드 설정</h2></div><button class="icon-close" id="close-settings" type="button" aria-label="닫기">×</button></div><p class="settings-copy">개인 프로젝트 탭의 공개 프로젝트는 로그인 없이 볼 수 있습니다. 로그인하면 프로젝트를 편집하고 개인 메모·자산관리를 이용할 수 있습니다. 건강관리는 별도의 Google Drive 연결만으로 이용 가능합니다. 일반 즐겨찾기는 현재 브라우저에 저장됩니다.</p><div class="setting-item"><div><strong>데이터 백업</strong><small>현재 사이트 목록을 JSON으로 저장합니다.</small></div><button class="ghost-button" id="export-json-settings" type="button">내보내기</button></div><div class="setting-item"><div><strong>기본값으로 초기화</strong><small>추가·수정한 링크가 모두 초기 상태로 돌아갑니다.</small></div><button class="danger-outline-button" id="reset-data" type="button">초기화</button></div></dialog>
+  <dialog id="settings-dialog" class="editor-dialog" aria-labelledby="settings-title"><div class="dialog-top"><div><span class="dialog-eyebrow">PREFERENCES</span><h2 id="settings-title">대시보드 설정</h2></div><button class="icon-close" id="close-settings" type="button" aria-label="닫기">×</button></div><p class="settings-copy">개인 프로젝트 탭의 공개 프로젝트는 로그인 없이 볼 수 있습니다. 로그인하면 프로젝트를 편집하고 개인 메모·자산관리를 이용할 수 있습니다. 건강관리는 별도의 Google Drive 연결만으로 이용 가능합니다. 일반 즐겨찾기와 자주 쓰는 링크 기록은 로그인하면 클라우드에 동기화되고, 로그아웃 상태에서는 현재 브라우저에 저장됩니다.</p><div class="setting-item"><div><strong>사이트 아이콘 표시</strong><small>공개 사이트의 아이콘을 Google 아이콘 서비스에서 불러옵니다. 회사 시스템·내부 주소는 전송하지 않습니다.</small></div><label class="switch"><input type="checkbox" id="toggle-favicons"><span></span><b class="sr-only">사이트 아이콘 표시</b></label></div><div class="setting-item"><div><strong>자주 쓰는 링크 기록</strong><small>링크별 사용 횟수를 지웁니다. 링크 자체는 유지됩니다.</small></div><button class="ghost-button" id="clear-usage" type="button">기록 지우기</button></div><div class="setting-item"><div><strong>데이터 백업</strong><small>현재 사이트 목록을 JSON으로 저장합니다.</small></div><button class="ghost-button" id="export-json-settings" type="button">내보내기</button></div><div class="setting-item"><div><strong>기본값으로 초기화</strong><small>추가·수정한 링크가 모두 초기 상태로 돌아갑니다. 로그인 중이면 클라우드 사본도 함께 초기화됩니다.</small></div><button class="danger-outline-button" id="reset-data" type="button">초기화</button></div></dialog>
   <input id="import-file" type="file" accept="application/json,.json" hidden>
   <div id="toast" role="status" aria-live="polite" class="toast" hidden></div>
   <script src="projects.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="banner.js" defer></script>
+  <script type="module" src="assets/bookmark-sync.mjs"></script>
   <script type="module" src="assets/workspace.mjs"></script>
   <script type="module" src="health/health-workspace.mjs"></script>
 </body>
