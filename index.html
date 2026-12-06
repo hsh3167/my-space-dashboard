@@ -56,39 +56,77 @@
             <div class="hero-actions"><button class="hero-btn primary" id="hero-search" type="button"><span data-icon="search"></span>빠른 검색<kbd data-kbd="search">Ctrl K</kbd></button><button class="hero-btn" id="hero-add" type="button"><span data-icon="plus"></span>링크 추가</button></div>
           </div>
           <figure class="hero-viewport" aria-hidden="true">
-            <figcaption class="vp-label"><span>VIEW</span> FRONT · ORTHO <span class="vp-sep">/</span> ARM-6 R3</figcaption>
-            <svg class="arm" viewBox="0 0 440 300" preserveAspectRatio="xMidYMid meet">
+            <figcaption class="vp-label"><span>VIEW</span> SIDE · ORTHO <span class="vp-sep">/</span> MOBILE MANIPULATOR · AMR + ARM-6</figcaption>
+            <svg class="arm" viewBox="0 0 560 330" preserveAspectRatio="xMidYMid meet">
               <defs>
                 <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" class="hatch-line"/></pattern>
                 <marker id="dim-arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 8 4 0 7z" class="dim-head"/></marker>
               </defs>
-              <!-- ground + base -->
-              <line x1="60" y1="262" x2="252" y2="262" class="ground"/>
-              <rect x="112" y="262" width="116" height="9" fill="url(#hatch)"/>
-              <path d="M128 262 L145 233 H195 L212 262 Z" class="part"/>
-              <rect x="150" y="206" width="40" height="27" rx="5" class="part"/>
-              <line x1="170" y1="270" x2="170" y2="188" class="centerline"/>
+
+              <!-- ground -->
+              <line x1="40" y1="300" x2="330" y2="300" class="ground"/>
+              <rect x="60" y="300" width="256" height="7" fill="url(#hatch)"/>
+
+              <!-- sensing: LiDAR scan plane + camera FOV -->
+              <path d="M283 221 H346" class="scan"/>
+              <path d="M286 213 a12 12 0 0 1 0 16 M292 207 a20 20 0 0 1 0 28 M298 201 a28 28 0 0 1 0 40" class="scan-wave"/>
+              <path d="M303 252 L344 236 M303 252 L344 268" class="fov"/>
+              <path d="M303 252 L344 236 L344 268 Z" class="fov-fill"/>
+
+              <!-- AMR chassis (differential drive) -->
+              <rect x="96" y="236" width="188" height="6" rx="2" class="part"/>
+              <rect x="88" y="242" width="204" height="40" rx="9" class="part chassis"/>
+              <rect x="84" y="262" width="8" height="17" rx="3" class="part"/>
+              <rect x="288" y="262" width="8" height="17" rx="3" class="part"/>
+              <line x1="104" y1="252" x2="276" y2="252" class="panel-line"/>
+              <!-- battery (hidden) -->
+              <rect x="108" y="257" width="54" height="18" rx="2" class="hidden-line"/>
+              <!-- casters -->
+              <g class="caster"><rect x="114" y="281" width="8" height="8" rx="1"/><circle cx="118" cy="294" r="6"/></g>
+              <g class="caster"><rect x="258" y="281" width="8" height="8" rx="1"/><circle cx="262" cy="294" r="6"/></g>
+              <!-- drive wheel + hub motor (hidden) -->
+              <g class="wheel" transform="translate(190 282)">
+                <circle r="18" class="tire"/><circle r="13" class="rim"/>
+                <circle r="9" class="hidden-line"/>
+                <circle r="3.2" class="joint-pin"/>
+                <path d="M-23 0H23M0 -23V23" class="center-mark"/>
+              </g>
+              <!-- LiDAR -->
+              <rect x="258" y="227" width="26" height="9" rx="2" class="part"/>
+              <rect x="262" y="214" width="18" height="13" rx="3" class="part sensor"/>
+              <line x1="263" y1="221" x2="279" y2="221" class="sensor-window"/>
+              <!-- RGB-D camera -->
+              <rect x="292" y="245" width="9" height="14" rx="2" class="part sensor"/>
+              <circle cx="302" cy="252" r="2.6" class="lens"/>
+
+              <!-- arm pedestal on deck -->
+              <path d="M128 236 L145 207 H195 L212 236 Z" class="part"/>
+              <rect x="150" y="180" width="40" height="27" rx="5" class="part"/>
+              <line x1="170" y1="244" x2="170" y2="162" class="centerline"/>
+
               <!-- dimensions -->
-              <line x1="128" y1="284" x2="212" y2="284" class="dim" marker-start="url(#dim-arrow)" marker-end="url(#dim-arrow)"/>
-              <line x1="128" y1="266" x2="128" y2="289" class="dim-ext"/><line x1="212" y1="266" x2="212" y2="289" class="dim-ext"/>
-              <text x="170" y="296" class="dim-text" text-anchor="middle">Ø 210</text>
-              <line x1="96" y1="262" x2="96" y2="200" class="dim" marker-start="url(#dim-arrow)" marker-end="url(#dim-arrow)"/>
-              <line x1="92" y1="200" x2="160" y2="200" class="dim-ext"/>
-              <text x="88" y="234" class="dim-text" text-anchor="end">155</text>
-              <!-- joint angle annotation -->
-              <line x1="170" y1="200" x2="236" y2="200" class="ref-line"/>
-              <path id="arc-j1" class="dim-arc" d=""/>
-              <text id="arc-j1-label" class="dim-text" x="0" y="0">0°</text>
-              <!-- tool path -->
-              <polyline id="arm-trail" class="trail" points=""/>
-              <!-- kinematic chain -->
-              <g id="arm-j1" transform="translate(170 200) rotate(-62)">
-                <rect x="-11" y="-11" width="132" height="22" rx="11" class="link"/>
-                <line x1="-20" y1="0" x2="128" y2="0" class="centerline"/>
-                <g id="arm-j2" transform="translate(110 0) rotate(58)">
-                  <rect x="-9" y="-9" width="101" height="18" rx="9" class="link"/>
-                  <line x1="-16" y1="0" x2="106" y2="0" class="centerline"/>
-                  <g id="arm-j3" transform="translate(92 0) rotate(20)">
+              <line x1="84" y1="315" x2="296" y2="315" class="dim" marker-start="url(#dim-arrow)" marker-end="url(#dim-arrow)"/>
+              <line x1="84" y1="283" x2="84" y2="320" class="dim-ext"/><line x1="296" y1="283" x2="296" y2="320" class="dim-ext"/>
+              <text x="190" y="328" class="dim-text" text-anchor="middle">L 740</text>
+              <line x1="50" y1="300" x2="50" y2="236" class="dim" marker-start="url(#dim-arrow)" marker-end="url(#dim-arrow)"/>
+              <line x1="46" y1="236" x2="94" y2="236" class="dim-ext"/>
+              <text x="45" y="271" class="dim-text" text-anchor="end">224</text>
+              <line x1="203" y1="295" x2="219" y2="306" class="dim-ext"/>
+              <text x="222" y="309" class="dim-text">Ø 125</text>
+
+              <!-- J1 angle annotation -->
+              <line x1="170" y1="174" x2="236" y2="174" class="ref-line"/>
+              <path d="M212 174 A42 42 0 0 0 189.7 136.9" class="dim-arc"/>
+              <text x="222" y="149" class="dim-text">62.0°</text>
+
+              <!-- arm (static pose: J1 62°, J2 -58°, J3 -20°) -->
+              <g transform="translate(170 174) rotate(-62)">
+                <rect x="-11" y="-11" width="122" height="22" rx="11" class="link"/>
+                <line x1="-20" y1="0" x2="118" y2="0" class="centerline"/>
+                <g transform="translate(100 0) rotate(58)">
+                  <rect x="-9" y="-9" width="100" height="18" rx="9" class="link"/>
+                  <line x1="-16" y1="0" x2="98" y2="0" class="centerline"/>
+                  <g transform="translate(84 0) rotate(20)">
                     <rect x="-7" y="-7" width="24" height="14" rx="4" class="link"/>
                     <path d="M17 -10 V10 M17 -10 H31 M17 10 H31" class="gripper"/>
                     <circle cx="30" cy="0" r="2.6" class="tcp"/>
@@ -98,16 +136,61 @@
                 </g>
                 <g class="joint"><circle r="13"/><circle r="3" class="joint-pin"/><path d="M-19 0H19M0 -19V19" class="center-mark"/></g>
               </g>
+
+              <!-- balloons -->
+              <g class="balloons">
+                <line x1="292" y1="200" x2="278" y2="214"/><circle cx="297" cy="195" r="7"/><text x="297" y="198.5">1</text>
+                <line x1="316" y1="279" x2="303" y2="258"/><circle cx="320" cy="285" r="7"/><text x="320" y="288.5">2</text>
+                <line x1="231" y1="268" x2="198" y2="280"/><circle cx="238" cy="266" r="7"/><text x="238" y="269.5">3</text>
+                <line x1="98" y1="288" x2="113" y2="293"/><circle cx="91" cy="286" r="7"/><text x="91" y="289.5">4</text>
+                <line x1="155" y1="118" x2="186" y2="130"/><circle cx="148" cy="115" r="7"/><text x="148" y="118.5">5</text>
+              </g>
+
               <!-- axis triad -->
-              <g class="triad" transform="translate(28 268)"><line x1="0" y1="0" x2="24" y2="0" class="ax-x"/><line x1="0" y1="0" x2="0" y2="-24" class="ax-z"/><circle r="3.4" class="ax-y"/><text x="28" y="3" class="ax-label">X</text><text x="-3" y="-28" class="ax-label">Z</text><text x="6" y="12" class="ax-label">Y</text></g>
+              <g class="triad" transform="translate(26 160)"><line x1="0" y1="0" x2="24" y2="0" class="ax-x"/><line x1="0" y1="0" x2="0" y2="-24" class="ax-z"/><circle r="3.4" class="ax-y"/><text x="28" y="3" class="ax-label">X</text><text x="-3" y="-28" class="ax-label">Z</text><text x="6" y="12" class="ax-label">Y</text></g>
+
+              <!-- plan view: differential drive layout -->
+              <g class="plan">
+                <rect x="364" y="22" width="184" height="146" rx="4" class="inset-frame"/>
+                <text x="372" y="36" class="inset-label">PLAN · DD 2WD</text>
+                <rect x="394" y="62" width="120" height="80" rx="10" class="part chassis"/>
+                <line x1="454" y1="48" x2="454" y2="156" class="centerline"/>
+                <line x1="384" y1="102" x2="524" y2="102" class="centerline"/>
+                <rect x="439" y="53" width="30" height="11" rx="3" class="part wheel-top"/>
+                <rect x="439" y="140" width="30" height="11" rx="3" class="part wheel-top"/>
+                <rect x="444" y="66" width="20" height="12" rx="2" class="part motor"/><text x="454" y="75" class="motor-label">M</text>
+                <rect x="444" y="126" width="20" height="12" rx="2" class="part motor"/><text x="454" y="135" class="motor-label">M</text>
+                <circle cx="442" cy="102" r="15" class="hidden-line"/>
+                <g class="caster"><circle cx="406" cy="74" r="4"/><circle cx="406" cy="130" r="4"/><circle cx="502" cy="74" r="4"/><circle cx="502" cy="130" r="4"/></g>
+                <circle cx="496" cy="102" r="7" class="part sensor"/><circle cx="496" cy="102" r="2.5" class="lens"/>
+                <path d="M496 102 m-22 0 a22 22 0 1 1 22 22" class="scan"/>
+                <rect x="514" y="96" width="5" height="12" rx="1.5" class="part sensor"/>
+                <line x1="530" y1="58" x2="530" y2="146" class="dim" marker-start="url(#dim-arrow)" marker-end="url(#dim-arrow)"/>
+                <line x1="469" y1="58" x2="534" y2="58" class="dim-ext"/><line x1="469" y1="146" x2="534" y2="146" class="dim-ext"/>
+                <text x="541" y="102" class="dim-text dim-small" text-anchor="middle" transform="rotate(-90 541 102)">TRACK 420</text>
+                <path d="M404 160 H440" class="fwd" marker-end="url(#dim-arrow)"/><text x="446" y="163" class="inset-label">FWD</text>
+              </g>
+
+              <!-- parts list -->
+              <g class="bom" transform="translate(364 180)">
+                <rect width="184" height="96" rx="4" class="inset-frame"/>
+                <line x1="0" y1="16" x2="184" y2="16"/><line x1="22" y1="0" x2="22" y2="96"/><line x1="160" y1="0" x2="160" y2="96"/>
+                <line x1="0" y1="32" x2="184" y2="32"/><line x1="0" y1="48" x2="184" y2="48"/><line x1="0" y1="64" x2="184" y2="64"/><line x1="0" y1="80" x2="184" y2="80"/>
+                <text x="11" y="11" class="bom-h" text-anchor="middle">NO</text><text x="28" y="11" class="bom-h">PART</text><text x="172" y="11" class="bom-h" text-anchor="middle">QTY</text>
+                <text x="11" y="27" text-anchor="middle">1</text><text x="28" y="27">LiDAR · 2D 270°</text><text x="172" y="27" text-anchor="middle">1</text>
+                <text x="11" y="43" text-anchor="middle">2</text><text x="28" y="43">RGB-D CAMERA</text><text x="172" y="43" text-anchor="middle">1</text>
+                <text x="11" y="59" text-anchor="middle">3</text><text x="28" y="59">WHEEL MOTOR · BLDC</text><text x="172" y="59" text-anchor="middle">2</text>
+                <text x="11" y="75" text-anchor="middle">4</text><text x="28" y="75">CASTER</text><text x="172" y="75" text-anchor="middle">4</text>
+                <text x="11" y="91" text-anchor="middle">5</text><text x="28" y="91">6-AXIS ARM</text><text x="172" y="91" text-anchor="middle">1</text>
+              </g>
             </svg>
-            <div class="vp-titleblock"><div><small>DWG NO.</small><b>MS-001</b></div><div><small>REV</small><b>A</b></div><div><small>SCALE</small><b>1:5</b></div><div><small>DRAWN</small><b id="tb-drawn">HSH</b></div></div>
+            <div class="vp-titleblock"><div><small>DWG NO.</small><b>MM-001</b></div><div><small>REV</small><b>A</b></div><div><small>SCALE</small><b>1:5</b></div><div><small>DRAWN</small><b id="tb-drawn">HSH</b></div></div>
           </figure>
           <div class="hero-statusbar" aria-hidden="true">
             <span class="sb-ready"><i></i>READY</span>
-            <span class="sb-tcp">TCP <b id="sb-x">X 0.0</b><b id="sb-z">Z 0.0</b></span>
-            <span class="sb-joints">J1 <b id="sb-j1">0.0°</b> J2 <b id="sb-j2">0.0°</b> J3 <b id="sb-j3">0.0°</b></span>
-            <span class="sb-units">UNITS mm · GRID 10</span>
+            <span class="sb-tcp">TCP <b id="sb-x">X 551.6</b><b id="sb-z">Z 743.8</b></span>
+            <span class="sb-joints">J1 <b id="sb-j1">62.0°</b> J2 <b id="sb-j2">-58.0°</b> J3 <b id="sb-j3">-20.0°</b></span>
+            <span class="sb-units">BASE <b>DD 2WD · LiDAR · RGB-D</b></span>
             <span class="sb-spacer"></span>
             <span class="sb-count" id="sb-count">— LINKS</span>
             <span class="sb-time" id="sb-time">--:-- KST</span>

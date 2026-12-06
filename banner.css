@@ -4,7 +4,7 @@
    ========================================================================== */
 .hero{
   --bp:#8cc8ff; --bp-dim:#79c0ff; --amber:#fbbf24; --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
-  min-height:318px;
+  min-height:360px;
   padding:42px 48px 76px;
   border:1px solid #27425f;
   border-radius:22px;
@@ -84,7 +84,33 @@
 .arm .joint .joint-pin{fill:#b8dcff;stroke:none}
 .arm .center-mark{stroke:#b8dcff88;stroke-width:.7;fill:none}
 .arm .tcp{fill:var(--amber);filter:drop-shadow(0 0 4px #fbbf24)}
-.arm .trail{fill:none;stroke:var(--amber);stroke-width:1;stroke-dasharray:2 3;opacity:.55}
+.arm .chassis{fill:#0d2440}
+.arm .panel-line{stroke:#79c0ff40;stroke-width:.8}
+.arm .hidden-line{fill:none;stroke:#9fc9ef8c;stroke-width:.9;stroke-dasharray:4 3}
+.arm .tire{fill:#0a1626;stroke:var(--bp);stroke-width:1.6}
+.arm .rim{fill:none;stroke:#8cc8ff99;stroke-width:1}
+.arm .wheel .joint-pin{fill:#b8dcff}
+.arm .caster rect,.arm .caster circle{fill:#0a1626;stroke:var(--bp);stroke-width:1.1}
+.arm .sensor{fill:#12335a;stroke:#5eead4;stroke-width:1.2}
+.arm .sensor-window{stroke:#5eead4;stroke-width:1.4}
+.arm .lens{fill:#5eead4;filter:drop-shadow(0 0 3px #5eead4)}
+.arm .scan{fill:none;stroke:#5eead4b3;stroke-width:.9;stroke-dasharray:5 3}
+.arm .scan-wave{fill:none;stroke:#5eead480;stroke-width:1}
+.arm .fov{stroke:#5eead473;stroke-width:.9;stroke-dasharray:3 3}
+.arm .fov-fill{fill:#5eead40f;stroke:none}
+.arm .motor{fill:#1d3e66;stroke:#b8dcff}
+.arm .motor-label{fill:#dbeafe;font:700 8px var(--mono);text-anchor:middle}
+.arm .wheel-top{fill:#0a1626;stroke-width:1.4}
+.arm .inset-frame{fill:#07101bcc;stroke:#79c0ff40;stroke-width:.9}
+.arm .inset-label{fill:#7fa6c9;font:600 8px var(--mono);letter-spacing:.8px}
+.arm .fwd{stroke:#fbbf24b3;stroke-width:1}
+.arm .dim-small{font-size:7.5px}
+.arm .balloons line{stroke:#fbbf24a6;stroke-width:.8}
+.arm .balloons circle{fill:#0a1626;stroke:#fbbf24;stroke-width:1}
+.arm .balloons text{fill:#fcd34d;font:700 8.5px var(--mono);text-anchor:middle}
+.arm .bom line{stroke:#79c0ff33;stroke-width:.8}
+.arm .bom text{fill:#cfe3f7;font:500 8px var(--mono)}
+.arm .bom .bom-h{fill:#7fa6c9;font-weight:700;letter-spacing:.6px}
 .arm .dim,.arm .dim-ext,.arm .dim-arc{stroke:#fbbf24b3;stroke-width:.8;fill:none}
 .arm .dim-ext{stroke:#fbbf2466}
 .arm .dim-head{fill:#fbbf24cc}
