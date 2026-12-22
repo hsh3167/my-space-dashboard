@@ -75,3 +75,104 @@ try {
  signed=false;observer(false);assert.doesNotMatch(root.textContent,/SYNTHETIC_HEALTH_PRIVATE/);assert.ok(root.querySelector('[data-health-action="connect"]'));
  console.log('PASS: Google-only OAuth, no anonymous Drive reads, local import, disconnect and logout clearing.');
 }finally{dom.window.dispatchEvent(new dom.window.Event('pagehide'));dom.window.close();for(const [k,d] of Object.entries(descriptors))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}
+
+// Synthetic .xlsm workbook hardening: macro binary ignored, uppercase target path, missing cell refs, rPh ignored, and sheet richness tie-break.
+const { zipSync, strToU8 } = await import('fflate');
+function syntheticXlsm() {
+  const entries = {
+    '[Content_Types].xml': '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/></Types>',
+    '_rels/.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml': '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="합성기록" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="xl/worksheets/Sheet1.xml"/></Relationships>',
+    'xl/sharedStrings.xml': '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>검사일</t><rPh sb="0" eb="1"><t>IGNORED</t></rPh></si><si><t>체중(kg)</t></si><si><t>골격근량(kg)</t></si><si><t>체지방률(%)</t></si></sst>',
+    'xl/worksheets/Sheet1.xml': '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c t="s"><v>0</v></c><c t="s"><v>1</v></c><c t="s"><v>2</v></c><c t="s"><v>3</v></c></row><row r="2"><c><v>45657.9999999</v></c><c><v>70</v></c><c><v>32</v></c><c><v>18</v></c></row></sheetData></worksheet>',
+    'xl/vbaProject.bin': 'SYNTHETIC-IGNORED-MACRO-PAYLOAD'
+  };
+  return zipSync(Object.fromEntries(Object.entries(entries).map(([k, v]) => [k, strToU8(v)])));
+}
+const xlsmBytes = syntheticXlsm();
+const xlsmAb = xlsmBytes.buffer.slice(xlsmBytes.byteOffset, xlsmBytes.byteOffset + xlsmBytes.byteLength);
+
+const prevParser = globalThis.DOMParser;
+globalThis.DOMParser = new JSDOM('').window.DOMParser;
+try {
+  const parsedXlsm = parseInbody(await readWorkbook(xlsmAb));
+  assert.equal(parsedXlsm.rows.length, 1);
+  assert.equal(parsedXlsm.rows[0].date, '2025-01-01');
+  assert.equal(parsedXlsm.rows[0].weight, 70);
+  assert.equal(parsedXlsm.rows[0].muscle, 32);
+  assert.equal(parsedXlsm.rows[0].fatPct, 18);
+
+  // Tie-break on equal row counts must choose the richer measurement table over an earlier summary sheet.
+  const tied = parseInbody([
+    { name: '대시보드', rows: [['검사일', '체중(kg)', '골격근량(kg)'], ['2025-01-01', 70, 32], ['2025-02-01', 71, 33]] },
+    { name: '측정기록', rows: [['검사일', '체중(kg)', '골격근량(kg)', '체지방량(kg)', '체지방률(%)', 'InBody 점수'], ['2025-01-01', 70, 32, 12, 17, 84], ['2025-02-01', 71, 33, 12, 16.9, 85]] }
+  ]);
+  assert.equal(tied.rows.length, 2);
+  assert.equal(tied.rows[1].score, 85);
+  assert.equal(tied.rows[1].fat, 12);
+  console.log('PASS: synthetic .xlsm workbook hardening and richer-sheet tie-break.');
+} finally { globalThis.DOMParser = prevParser; }
+
+// Drive sync skips temp lock files, reads .xlsm, supports local .xlsm import, and surfaces download/parse failure reasons.
+const xlsmDom = new JSDOM('<section id="health-workspace"></section>', { url: 'https://synthetic.example.test/' });
+let xlsmCallback, failDownload = false;
+const downloadedIds = [];
+const xlsmGlobals = {
+  window: xlsmDom.window, document: xlsmDom.window.document, localStorage: xlsmDom.window.localStorage, location: xlsmDom.window.location, DOMParser: xlsmDom.window.DOMParser,
+  google: { accounts: { oauth2: {
+    initTokenClient: config => { xlsmCallback = config.callback; return { requestAccessToken: () => {} }; },
+    hasGrantedAllScopes: () => true,
+    revoke: (_token, fn) => fn()
+  } } },
+  fetch: async (url) => {
+    if (url.pathname.endsWith('/files')) {
+      const q = url.searchParams.get('q');
+      const files = q.includes("name = '자기관리'")
+        ? [{ id: 'synthetic_folder', name: '자기관리', mimeType: 'application/vnd.google-apps.folder' }]
+        : [
+            { id: 'synthetic_lock', name: '~$합성_인바디.xlsm', mimeType: 'application/vnd.ms-excel.sheet.macroenabled.12', size: '100', capabilities: { canDownload: true } },
+            { id: 'synthetic_xlsm', name: '합성_인바디.xlsm', mimeType: 'application/vnd.ms-excel.sheet.macroenabled.12', size: String(xlsmAb.byteLength), capabilities: { canDownload: true } }
+          ];
+      return new Response(JSON.stringify({ files }), { status: 200 });
+    }
+    const id = url.pathname.split('/').pop();
+    downloadedIds.push(id);
+    assert.equal(url.searchParams.get('alt'), 'media');
+    if (failDownload) return new Response('forbidden', { status: 403 });
+    return new Response(xlsmAb.slice(0), { status: 200 });
+  }
+};
+const xlsmDescriptors = Object.fromEntries(Object.keys(xlsmGlobals).map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+try {
+  for (const [k, v] of Object.entries(xlsmGlobals)) Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+  localStorage.setItem('myspace.health.oauth-client.v1', 'synthetic.apps.googleusercontent.com');
+  const root = document.querySelector('#health-workspace');
+  mountHealth(root);
+  await Promise.resolve(); await Promise.resolve();
+  const inbodyInput = root.querySelector('[data-health-file="inbody"]');
+  assert.match(inbodyInput.getAttribute('accept'), /\.xlsm/);
+  root.querySelector('[data-health-action="connect"]').click();
+  xlsmCallback({ access_token: 'SYNTHETIC_XLSM_TOKEN', expires_in: 3600 });
+  await new Promise(resolve => setTimeout(resolve, 25));
+  assert.deepEqual(downloadedIds, ['synthetic_xlsm']);
+  assert.match(root.textContent, /최근 검사 2025-01-01/);
+  assert.match(root.textContent, /동기화가 완료되었습니다/);
+
+  // Local .xlsm import works without network.
+  root.querySelector('[data-health-action="disconnect"]').click();
+  const localInput = root.querySelector('[data-health-file="inbody"]');
+  Object.defineProperty(localInput, 'files', { value: [{ name: 'local_synthetic.xlsm', size: xlsmAb.byteLength, arrayBuffer: async () => xlsmAb.slice(0) }] });
+  localInput.dispatchEvent(new xlsmDom.window.Event('change', { bubbles: true }));
+  await new Promise(resolve => setTimeout(resolve, 25));
+  assert.match(root.textContent, /최근 검사 2025-01-01/);
+  assert.match(root.textContent, /파일을 읽었습니다/);
+
+  // Failure reason is surfaced in status message.
+  failDownload = true;
+  root.querySelector('[data-health-action="connect"]').click();
+  xlsmCallback({ access_token: 'SYNTHETIC_XLSM_TOKEN', expires_in: 3600 });
+  await new Promise(resolve => setTimeout(resolve, 25));
+  assert.match(root.textContent, /1개 파일을 읽지 못했습니다 \(Drive API 또는 읽기 권한을 확인해 주세요\.\)/);
+  console.log('PASS: Drive .xlsm sync skips lock files, local .xlsm import works, and failure reason is shown.');
+} finally { xlsmDom.window.dispatchEvent(new xlsmDom.window.Event('pagehide')); xlsmDom.window.close(); for (const [k, d] of Object.entries(xlsmDescriptors)) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }

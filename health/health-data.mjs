@@ -8,7 +8,10 @@ const xml = text => {
   return doc;
 };
 const tags = (el, name) => Array.from(el.getElementsByTagNameNS('*', name));
-const textNodes = el => tags(el, 't').map(t => t.textContent).join('');
+const textNodes = el => tags(el, 't').filter(t => {
+  for (let p = t.parentNode; p && p !== el; p = p.parentNode) if (p.localName === 'rPh') return false;
+  return true;
+}).map(t => t.textContent).join('');
 
 async function unzip(buffer) {
   if (buffer.byteLength > MAX_FILE) throw Error('파일이 너무 큽니다 (16 MB 이하).');
@@ -23,21 +26,22 @@ async function unzip(buffer) {
     const method = view.getUint16(pos + 10, true), size = view.getUint32(pos + 20, true), unc = view.getUint32(pos + 24, true);
     const nl = view.getUint16(pos + 28, true), extra = view.getUint16(pos + 30, true), comment = view.getUint16(pos + 32, true), off = view.getUint32(pos + 42, true);
     const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nl));
+    const key = name.replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
     pos += 46 + nl + extra + comment;
-    if (!/^xl\/(?:workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/sheet[^/]*\.xml)$/.test(name)) continue;
+    if (!/^xl\/(?:workbook\.xml|_rels\/workbook\.xml\.rels|sharedstrings\.xml|worksheets\/[^/]+\.xml)$/.test(key)) continue;
     total += unc;
     if (unc > MAX_ENTRY || total > 32 * 1024 * 1024 || off + 30 > view.byteLength || view.getUint32(off, true) !== 0x04034b50) throw Error('엑셀 압축 파일 크기 또는 구조가 지원 범위를 벗어났습니다.');
     const start = off + 30 + view.getUint16(off + 26, true) + view.getUint16(off + 28, true);
     if (start + size > view.byteLength) throw Error('엑셀 압축 파일이 손상되었습니다.');
     const payload = bytes.subarray(start, start + size);
-    if (method === 0) entries.set(name, decoder.decode(payload));
+    if (method === 0) entries.set(key, decoder.decode(payload));
     else if (method === 8) {
       const reader = new Blob([payload]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
       let n = 0, chunks = [];
       try { while (true) { const {done,value} = await reader.read(); if (done) break; n += value.length; if (n > unc || n > MAX_ENTRY) throw Error('압축 해제 크기 제한 초과'); chunks.push(value); } }
       finally { await reader.cancel().catch(()=>{}); }
       if (n !== unc) throw Error('엑셀 압축 해제 길이 불일치');
-      entries.set(name, await new Blob(chunks).text());
+      entries.set(key, await new Blob(chunks).text());
     } else throw Error('지원하지 않는 엑셀 압축 형식입니다.');
   }
   return entries;
@@ -51,19 +55,24 @@ function colIndex(ref) {
 export async function readWorkbook(buffer) {
   const zip = await unzip(buffer);
   if (!zip.has('xl/workbook.xml') || !zip.has('xl/_rels/workbook.xml.rels')) throw Error('엑셀 시트 목록을 찾을 수 없습니다.');
-  const strings = zip.has('xl/sharedStrings.xml') ? tags(xml(zip.get('xl/sharedStrings.xml')), 'si').map(textNodes) : [];
+  const strings = zip.has('xl/sharedstrings.xml') ? tags(xml(zip.get('xl/sharedstrings.xml')), 'si').map(textNodes) : [];
   const rels = new Map(tags(xml(zip.get('xl/_rels/workbook.xml.rels')), 'Relationship').map(r => [r.getAttribute('Id'), r.getAttribute('Target')]));
   const wb = xml(zip.get('xl/workbook.xml'));
   const date1904 = ['1','true'].includes(tags(wb,'workbookPr')[0]?.getAttribute('date1904'));
   return tags(wb,'sheet').map(sheet => {
-    const target = rels.get(sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id') || sheet.getAttribute('r:id')) || '';
-    const path = target.startsWith('/') ? target.slice(1) : 'xl/' + target.replace(/^\.\//,'');
+    const rid = sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id') || sheet.getAttributeNS('http://purl.oclc.org/ooxml/officeDocument/relationships','id') || sheet.getAttribute('r:id');
+    const target = rels.get(rid) || '';
+    const cleanTarget = target.replace(/\\/g, '/').replace(/^\/+/, '').replace(/^\.\//, '');
+    const path = (cleanTarget.toLowerCase().startsWith('xl/') ? cleanTarget : 'xl/' + cleanTarget).toLowerCase();
     const raw = zip.get(path);
     if (!raw) return {name:sheet.getAttribute('name'), rows:[], date1904};
     const rows = tags(xml(raw),'row').slice(0,10000).map(row => {
       const cells = [];
+      let nextCol = 0;
       for (const c of tags(row,'c')) {
-        const col = colIndex(c.getAttribute('r') || 'A1');
+        const ref = c.getAttribute('r');
+        const col = ref ? colIndex(ref) : nextCol;
+        nextCol = col + 1;
         if (col > 255) continue;
         const type=c.getAttribute('t'), value=tags(c,'v')[0]?.textContent;
         cells[col] = type==='s' ? strings[Number(value)] || '' : type==='inlineStr' ? textNodes(c) : type==='str'||type==='d' ? value||'' : type==='e' ? '' : value===undefined||value==='' ? '' : Number.isFinite(Number(value)) ? Number(value) : value;
@@ -74,10 +83,10 @@ export async function readWorkbook(buffer) {
   });
 }
 
-const normalized = value => String(value ?? '').toLowerCase().replace(/\s+/g,'').replace(/[()（）]/g,'');
+const normalized = value => String(value ?? '').normalize('NFC').toLowerCase().replace(/\s+/g,'').replace(/[()（）]/g,'');
 const num = value => value === null || value === undefined || String(value).trim()==='' ? null : Number.isFinite(Number(value)) ? Number(value) : null;
 function date(value, date1904=false) {
-  if (typeof value === 'number' && value > 0 && value < 150000) return new Date((value-(date1904?24107:25569))*86400000).toISOString().slice(0,10);
+  if (typeof value === 'number' && value > 0 && value < 150000) return new Date(Math.round((value-(date1904?24107:25569))*86400)*1000).toISOString().slice(0,10);
   const m = String(value??'').match(/(\d{4})[-./년]\s*(\d{1,2})[-./월]\s*(\d{1,2})/);
   if (!m) return null;
   const d = `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
@@ -88,6 +97,7 @@ export const metrics = [
   ['score','InBody 점수','점','inbody점수'], ['bmi','BMI','kg/㎡','bmi'], ['bmr','기초대사량','kcal','기초대사량kcal'], ['waistHip','복부지방률','','복부지방률'], ['visceral','내장지방레벨','레벨','내장지방레벨'],
   ['water','체수분','L','체수분l'], ['protein','단백질','kg','단백질kg'], ['mineral','무기질','kg','무기질kg'], ['leanMuscle','근육량','kg','근육량kg'], ['lean','제지방량','kg','제지방량kg']
 ];
+const metricScore = list => list.reduce((sum, r) => sum + metrics.reduce((n, [k]) => n + (r[k] !== null ? 1 : 0), 0), 0);
 export function parseInbody(sheets) {
   let rows=[], segments=[];
   for (const sheet of sheets) {
@@ -95,7 +105,7 @@ export function parseInbody(sheets) {
     if (headerIndex>=0) {
       const header=sheet.rows[headerIndex].map(normalized), d=header.indexOf('검사일');
       const candidate=sheet.rows.slice(headerIndex+1).map(r=>({date:date(r[d],sheet.date1904), ...Object.fromEntries(metrics.map(([key,,,label])=>[key,num(r[header.indexOf(label)])]))})).filter(r=>r.date&&r.weight!==null&&r.muscle!==null);
-      if(candidate.length>rows.length) rows=candidate;
+      if(candidate.length>rows.length||(candidate.length===rows.length&&metricScore(candidate)>metricScore(rows))) rows=candidate;
     }
     let kind='', columns=[];
     for (const row of sheet.rows) {
