@@ -28,21 +28,58 @@ function loadGIS(){
   return gisPromise;
 }
 
-function chart(rows,key,label,unit){
+export function chart(rows,key,label,unit){
   const data=rows.filter(r=>r[key]!=null);if(!data.length)return '';
-  const w=420,h=150,left=45,right=18,top=20,bottom=33;
-  const values=data.map(r=>r[key]),min=Math.min(...values),max=Math.max(...values),pad=Math.max((max-min)*0.22,Math.abs(max)*0.015,0.05),lo=min-pad,hi=max+pad;
-  const time=data.map(r=>Date.parse(r.date)),t0=time[0],t1=time.at(-1), x=i=>left+(t1===t0?0.5:(time[i]-t0)/(t1-t0))*(w-left-right),y=v=>top+(hi-v)/(hi-lo)*(h-top-bottom);
-  const points=data.map((r,i)=>`${x(i)},${y(r[key])}`).join(' '), ticks=[hi,(hi+lo)/2,lo];
-  return `<article class="health-chart"><div class="health-chart-title"><strong>${esc(label)}</strong><span>${esc(unit)}</span></div><div class="health-chart-number">${format(values.at(-1))} <small>${esc(unit)}</small></div><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)} 변화 추이"><g class="health-gridlines">${ticks.map(t=>`<line x1="${left}" y1="${y(t)}" x2="${w-right}" y2="${y(t)}"/><text x="${left-7}" y="${y(t)+3}" text-anchor="end">${format(t,1)}</text>`).join('')}</g>${data.length>1?`<polyline points="${points}" class="health-trend"/>`:''}${data.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r[key])}" r="4.3" class="health-point"><title>${esc(r.date)}: ${format(r[key])} ${esc(unit)}</title></circle>`).join('')}${data.map((r,i)=>data.length<=5||i===0||i===data.length-1?`<text class="health-axis" x="${x(i)}" y="${h-9}" text-anchor="${i===0&&data.length>1?'start':i===data.length-1&&data.length>1?'end':'middle'}">${esc(r.date.slice(5))}</text>`:'').join('')}</svg></article>`;
+  const w=420,h=158,left=46,right=14,top=20,bottom=36,yBottom=h-bottom;
+  const values=data.map(r=>r[key]),min=Math.min(...values),max=Math.max(...values);
+  let lo,hi,ticks,tickDec;
+  if(key==='score'){
+    const spanPad=Math.max((max-min)*0.22,1);
+    lo=Math.floor(min-spanPad);hi=Math.ceil(max+spanPad);
+    if((hi-lo)%2!==0)lo--;
+    ticks=[hi,(hi+lo)/2,lo];tickDec=0;
+  }else{
+    const pad=Math.max((max-min)*0.22,Math.abs(max)*0.015,0.05);
+    lo=min-pad;hi=max+pad;
+    ticks=[hi,(hi+lo)/2,lo];tickDec=1;
+  }
+  const time=data.map(r=>Date.parse(r.date)),t0=time[0],t1=time.at(-1),x=i=>left+(t1===t0?0.5:(time[i]-t0)/(t1-t0))*(w-left-right),y=v=>top+(hi-v)/(hi-lo)*(yBottom-top);
+  const points=data.map((r,i)=>`${x(i)},${y(r[key])}`).join(' ');
+  const multiYear=data[0].date.slice(0,4)!==data.at(-1).date.slice(0,4);
+  const fmtDate=d=>multiYear?`${d.slice(2,4)}.${d.slice(5,7)}.${d.slice(8,10)}`:d.slice(5);
+  const lw=multiYear?58:40,gap=10;
+  let axisLabels;
+  if(data.length===1){
+    axisLabels=[{x:x(0),anchor:'middle',text:fmtDate(data[0].date)}];
+  }else{
+    const firstLabel={x:left,anchor:'start',text:fmtDate(data[0].date)};
+    const lastLabel={x:w-right,anchor:'end',text:fmtDate(data.at(-1).date)};
+    const mid=[];
+    let prevRight=left+lw;
+    const rightLimit=w-right-lw-gap;
+    for(let i=1;i<data.length-1;i++){
+      const xi=x(i);
+      let boxLeft=xi-lw/2;
+      if(boxLeft+lw>rightLimit)boxLeft=rightLimit-lw;
+      if(boxLeft<prevRight+gap)boxLeft=prevRight+gap;
+      const shift=Math.abs((boxLeft+lw/2)-xi);
+      if(boxLeft>=prevRight+gap&&boxLeft+lw<=rightLimit&&shift<=lw*0.65){
+        mid.push({x:boxLeft+lw/2,anchor:'middle',text:fmtDate(data[i].date)});
+        prevRight=boxLeft+lw;
+      }
+    }
+    axisLabels=[firstLabel,...mid,lastLabel];
+  }
+  return `<article class="health-chart"><div class="health-chart-title"><strong>${esc(label)}</strong><span>${esc(unit)}</span></div><div class="health-chart-number">${format(values.at(-1))} <small>${esc(unit)}</small></div><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)} 변화 추이"><g class="health-gridlines">${ticks.map(t=>`<line x1="${left}" y1="${y(t)}" x2="${w-right}" y2="${y(t)}"/><text x="${left-7}" y="${y(t)+3}" text-anchor="end">${format(t,tickDec)}</text>`).join('')}</g>${data.map((r,i)=>`<line class="health-tick" x1="${x(i).toFixed(1)}" y1="${yBottom}" x2="${x(i).toFixed(1)}" y2="${yBottom+4}"/>`).join('')}${data.length>1?`<polyline points="${points}" class="health-trend"/>`:''}${data.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r[key])}" r="4.3" class="health-point"><title>${esc(r.date)}: ${format(r[key])} ${esc(unit)}</title></circle>`).join('')}${axisLabels.map(l=>`<text class="health-axis" x="${l.x.toFixed(1)}" y="${h-10}" text-anchor="${l.anchor}">${esc(l.text)}</text>`).join('')}</svg></article>`;
 }
 
+const metricDelta=(cur,prev,key)=>{const d=delta(cur,prev);return d==='—'?d:d+(key==='fatPct'?' %p':'');};
 function inbodyHTML(data,file,syncedFromDrive=false){
   if(!data)return `<section class="health-panel health-empty"><h3>인바디 자료 대기 중</h3><p>${syncedFromDrive?'자기관리 폴더에서 인바디 엑셀(.xlsx/.xlsm 또는 Google 스프레드시트) 파일을 찾지 못했습니다.':'Google Drive 연결 또는 엑셀 파일 불러오기를 진행하세요.'}</p></section>`;
   const {rows,segments}=data;if(!rows.length)return '<section class="health-panel health-empty"><h3>측정기록을 찾지 못했습니다</h3><p>검사일, 체중(kg), 골격근량(kg)이 포함된 표를 확인해 주세요.</p></section>';
-  const current=rows.at(-1),previous=rows.at(-2)||{},first=rows[0];
+  const current=rows.at(-1),first=rows[0];
   const keyOrder=['score','muscle','fatPct','weight','fat','visceral','waistHip','bmr'];
-  const cards=keyOrder.map(k=>metrics.find(m=>m[0]===k)).filter(m=>current[m[0]]!=null).map(([k,name,unit])=>`<article class="health-stat"><span>${esc(name)}</span><strong>${format(current[k])}<small>${esc(unit)}</small></strong><div>직전 대비 <b>${delta(current[k],previous[k])}${k==='fatPct'?' %p':''}</b></div><small>최초 대비 ${delta(current[k],first[k])}</small></article>`).join('');
+  const cards=keyOrder.map(k=>metrics.find(m=>m[0]===k)).flatMap(([k,name,unit])=>{const valid=rows.filter(r=>r[k]!=null);if(!valid.length)return [];const latest=valid.at(-1),prev=valid.at(-2)||{},earliest=valid[0];const stale=latest.date!==current.date?`<small class="health-stale">${esc(latest.date.slice(5))} 기준 · 최근 미기입</small>`:'';return [`<article class="health-stat"><span>${esc(name)}</span><strong>${format(latest[k])}<small>${esc(unit)}</small></strong>${stale}<div>직전 대비 <b>${metricDelta(latest[k],prev[k],k)}</b></div><small>최초 대비 ${metricDelta(latest[k],earliest[k],k)}</small></article>`];}).join('');
   const segmentHTML=['muscle','fat'].map(kind=>{const list=segments.filter(s=>s.kind===kind&&s.values.length);if(!list.length)return '';return `<div class="health-segments"><h4>${kind==='muscle'?'부위별 제지방량':'부위별 체지방량'}</h4>${list.map(s=>{const last=s.values.at(-1),prev=s.values.at(-2);return `<div class="health-segment"><span>${esc(s.part)}</span><span><strong>${format(last.value)} kg</strong><small>${esc(last.date)}</small></span><span class="health-muted">${delta(last.value,prev?.value)} kg</span></div>`;}).join('')}</div>`;}).join('');
   return `<section class="health-section"><header class="health-section-head"><div><span class="health-eyebrow">BODY COMPOSITION</span><h2>인바디</h2><p>최근 검사 ${esc(current.date)} · 총 ${rows.length}회 · 최초 ${esc(first.date)}</p></div>${fileLink(file)}</header><div class="health-stats">${cards}</div><div class="health-charts">${['muscle','fatPct','score','weight','fat','bmi'].map(k=>{const m=metrics.find(x=>x[0]===k);return chart(rows,k,m[1],m[2]);}).join('')}</div>${segmentHTML?`<div class="health-panel"><h3>부위별 체성분</h3><p class="health-muted">각 부위의 최신 측정값과 직전 검사 대비 변화 (kg)</p><div class="health-segment-grid">${segmentHTML}</div></div>`:''}<details class="health-panel"><summary>전체 측정기록 (${rows.length}회)</summary><div class="health-table-wrap"><table><thead><tr><th>검사일</th>${metrics.map(m=>`<th>${esc(m[1])}${m[2]?' ('+esc(m[2])+')':''}</th>`).join('')}</tr></thead><tbody>${[...rows].reverse().map(r=>`<tr><th>${esc(r.date)}</th>${metrics.map(m=>`<td>${format(r[m[0]])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details></section>`;
 }

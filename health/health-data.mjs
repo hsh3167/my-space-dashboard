@@ -95,7 +95,8 @@ function date(value, date1904=false) {
 export const metrics = [
   ['weight','체중','kg','체중kg'], ['muscle','골격근량','kg','골격근량kg'], ['fat','체지방량','kg','체지방량kg'], ['fatPct','체지방률','%','체지방률%'],
   ['score','InBody 점수','점','inbody점수'], ['bmi','BMI','kg/㎡','bmi'], ['bmr','기초대사량','kcal','기초대사량kcal'], ['waistHip','복부지방률','','복부지방률'], ['visceral','내장지방레벨','레벨','내장지방레벨'],
-  ['water','체수분','L','체수분l'], ['protein','단백질','kg','단백질kg'], ['mineral','무기질','kg','무기질kg'], ['leanMuscle','근육량','kg','근육량kg'], ['lean','제지방량','kg','제지방량kg']
+  ['water','체수분','L','체수분l'], ['protein','단백질','kg','단백질kg'], ['mineral','무기질','kg','무기질kg'], ['leanMuscle','근육량','kg','근육량kg'], ['lean','제지방량','kg','제지방량kg'],
+  ['targetWeight','적정체중','kg','적정체중kg'], ['weightControl','체중조절','kg','체중조절kg'], ['fatControl','지방조절','kg','지방조절kg'], ['muscleControl','근육조절','kg','근육조절kg']
 ];
 const metricScore = list => list.reduce((sum, r) => sum + metrics.reduce((n, [k]) => n + (r[k] !== null ? 1 : 0), 0), 0);
 export function parseInbody(sheets) {
@@ -142,7 +143,7 @@ export function parseCheckup(markdown) {
   const found=source.match(/검진일\s*:\s*(\d{4}[-./년]\s*\d{1,2}[-./월]\s*\d{1,2})/);
   const examinationDate=found?date(found[1]):null;
   const entries=sections.flatMap(s=>s.tables.flatMap(t=>t.header[0]?.includes('항목')?t.rows.map(r=>({category:s.title,label:r[0],value:r[1],reference:r.length>=4?r[2]:'',previous:r.length>=4?r[3]:r[2]||''})):[]));
-  const preferred=[['공복혈당',/혈당검사.*식전|^공복혈당$/],['HbA1c',/HbA1c-NGSP/i],['총콜레스테롤',/^총콜레스테롤$/],['LDL',/^LDL 콜레스테롤/],['HDL',/^HDL 콜레스테롤/],['중성지방',/^중성지방$/],['혈압',/^혈압\(수축기/],['허리둘레',/^허리둘레$/],['AST',/^AST\(/],['ALT',/^ALT\(/],['크레아티닌',/^크레아티닌$/],['e-GFR',/신사구체여과율/],['요산',/^요산$/]];
+  const preferred=[['공복혈당',/혈당검사.*식전|^공복혈당$/],['HbA1c',/HbA1c-NGSP/i],['총콜레스테롤',/^총콜레스테롤$/],['LDL',/^LDL 콜레스테롤/],['HDL',/^HDL 콜레스테롤/],['중성지방',/^중성지방$/],['혈압',/^혈압\(수축기/],['허리둘레',/^허리둘레$/],['AST',/^AST\(/],['ALT',/^ALT\(/],['γ-GTP',/γ-GTP|감마지티피/i],['혈색소',/^혈색소$/],['크레아티닌',/^크레아티닌$/],['e-GFR',/신사구체여과율/],['요산',/^요산$/],['hs-CRP',/hs-CRP|고감도 C-반응성단백/i]];
   const keyMetrics=preferred.flatMap(([name,re])=>{const matches=entries.filter(x=>re.test(x.label));const e=matches.find(x=>x.reference&&/\d/.test(x.reference))||matches[0];return e?[{...e,name}]:[];});
   const followups=sections.filter(s=>/^(추적검진|정기검진, 기타|검토 요약|전사 판독 메모)$/.test(s.title));
   return {date:examinationDate,sections:sections.filter(s=>s.lines.length||s.tables.length),keyMetrics,followups};

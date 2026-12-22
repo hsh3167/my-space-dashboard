@@ -176,3 +176,141 @@ try {
   assert.match(root.textContent, /1개 파일을 읽지 못했습니다 \(Drive API 또는 읽기 권한을 확인해 주세요\.\)/);
   console.log('PASS: Drive .xlsm sync skips lock files, local .xlsm import works, and failure reason is shown.');
 } finally { xlsmDom.window.dispatchEvent(new xlsmDom.window.Event('pagehide')); xlsmDom.window.close(); for (const [k, d] of Object.entries(xlsmDescriptors)) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
+
+// Synthetic chart layout, integer score ticks, fatPct %p formatting, stale BMR fallback, InBody control columns, and checkup metrics.
+const { chart } = await import('../health/health-workspace.mjs');
+function axisBoxes(svgMarkup, multiYear = false) {
+  const lw = multiYear ? 58 : 40;
+  const d = new JSDOM(svgMarkup);
+  const labels = [...d.window.document.querySelectorAll('.health-axis')].map(el => {
+    const x = Number(el.getAttribute('x'));
+    const anchor = el.getAttribute('text-anchor');
+    const left = anchor === 'start' ? x : anchor === 'end' ? x - lw : x - lw / 2;
+    return { text: el.textContent, left, right: left + lw };
+  });
+  const ticks = [...d.window.document.querySelectorAll('.health-gridlines text')].map(el => el.textContent);
+  d.window.close();
+  return { labels, ticks };
+}
+function assertNoOverlap(labels, minGap = 8) {
+  for (let i = 1; i < labels.length; i++) {
+    assert.ok(labels[i].left - labels[i - 1].right >= minGap, `Overlap between ${labels[i - 1].text} and ${labels[i].text}: ${labels[i].left - labels[i - 1].right}`);
+  }
+}
+
+const closeRows = [
+  { date: '2025-07-10', weight: 70, score: 82 },
+  { date: '2025-09-04', weight: 69.5, score: 86 },
+  { date: '2025-11-30', weight: 71, score: 89 },
+  { date: '2025-12-21', weight: 70.2, score: 89 }
+];
+const closeBox = axisBoxes(chart(closeRows, 'weight', '체중', 'kg'));
+assert.deepEqual(closeBox.labels.map(l => l.text), ['07-10', '09-04', '11-30', '12-21']);
+assertNoOverlap(closeBox.labels, 8);
+
+const scoreBox = axisBoxes(chart(closeRows, 'score', 'InBody 점수', '점'));
+assert.ok(scoreBox.ticks.length === 3 && scoreBox.ticks.every(t => /^-?\d+$/.test(t)), `Expected integer score ticks, got ${scoreBox.ticks.join(',')}`);
+
+const denseRows = Array.from({ length: 12 }, (_, i) => ({
+  date: new Date(Date.UTC(2025, 0, 1 + i * 7)).toISOString().slice(0, 10),
+  weight: 70 + i * 0.1
+}));
+const denseBox = axisBoxes(chart(denseRows, 'weight', '체중', 'kg'));
+assert.equal(denseBox.labels[0].text, denseRows[0].date.slice(5));
+assert.equal(denseBox.labels.at(-1).text, denseRows.at(-1).date.slice(5));
+assertNoOverlap(denseBox.labels, 8);
+
+const multiYearRows = [
+  { date: '2025-11-30', weight: 70 },
+  { date: '2026-01-15', weight: 69.5 }
+];
+const multiBox = axisBoxes(chart(multiYearRows, 'weight', '체중', 'kg'), true);
+assert.deepEqual(multiBox.labels.map(l => l.text), ['25.11.30', '26.01.15']);
+assertNoOverlap(multiBox.labels, 8);
+
+const controlBody = parseInbody([{
+  name: '측정기록',
+  rows: [
+    ['검사일', '체중(kg)', '골격근량(kg)', '체지방률(%)', '기초대사량(kcal)', '적정체중(kg)', '체중조절(kg)', '지방조절(kg)', '근육조절(kg)'],
+    ['2025-01-01', 70, 32, 18.5, 1650, 68, -2, -3, 1],
+    ['2025-02-01', 69, 32.5, 17.2, '', 68, -1, -2, 1]
+  ]
+}]);
+assert.equal(controlBody.rows[0].targetWeight, 68);
+assert.equal(controlBody.rows[0].weightControl, -2);
+assert.equal(controlBody.rows[0].fatControl, -3);
+assert.equal(controlBody.rows[0].muscleControl, 1);
+
+const extraCheckup = parseCheckup([
+  '# 합성 검진',
+  '### 간기능',
+  '| 검사 항목 | 금회 결과 | 기준범위 | 과거 결과 |',
+  '| --- | --- | --- | --- |',
+  '| γ-GTP | 25 U/L | 10-71 | 28 |',
+  '### 혈액',
+  '| 검사 항목 | 금회 결과 | 기준범위 | 과거 결과 |',
+  '| --- | --- | --- | --- |',
+  '| 혈색소 | 14.5 g/dL | 13-17 | 14.2 |',
+  '### 심혈관',
+  '| 검사 항목 | 금회 결과 | 기준범위 | 과거 결과 |',
+  '| --- | --- | --- | --- |',
+  '| 고감도 C-반응성단백(hs-CRP) | 0.1 mg/dL | <0.5 | 0.1 |'
+].join('\n'));
+assert.deepEqual(extraCheckup.keyMetrics.map(m => m.name), ['γ-GTP', '혈색소', 'hs-CRP']);
+
+// Verify stat card %p formatting (no "— %p" on single row, "%p" on both deltas on multi-row) and stale BMR fallback card.
+function buildSyntheticXlsx(rows) {
+  const escXml = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  const body = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => {
+    const ref = String.fromCharCode(65 + ci) + (ri + 1);
+    return typeof v === 'number' ? `<c r="${ref}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t>${escXml(v)}</t></is></c>`;
+  }).join('')}</row>`).join('');
+  const entries = {
+    '[Content_Types].xml': '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/></Types>',
+    '_rels/.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    'xl/workbook.xml': '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="측정기록" sheetId="1" r:id="rId1"/></sheets></workbook>',
+    'xl/_rels/workbook.xml.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+    'xl/worksheets/sheet1.xml': `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData></worksheet>`
+  };
+  const z = zipSync(Object.fromEntries(Object.entries(entries).map(([k, v]) => [k, strToU8(v)])));
+  return z.buffer.slice(z.byteOffset, z.byteOffset + z.byteLength);
+}
+const cardDom = new JSDOM('<section id="health-workspace"></section>', { url: 'https://synthetic.example.test/' });
+const cardGlobals = { window: cardDom.window, document: cardDom.window.document, localStorage: cardDom.window.localStorage, location: cardDom.window.location, DOMParser: cardDom.window.DOMParser };
+const cardDescriptors = Object.fromEntries(Object.keys(cardGlobals).map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+try {
+  for (const [k, v] of Object.entries(cardGlobals)) Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+  const root = document.querySelector('#health-workspace');
+  mountHealth(root);
+  const singleBuf = buildSyntheticXlsx([
+    ['검사일', '체중(kg)', '골격근량(kg)', '체지방률(%)'],
+    ['2025-01-01', 70, 32, 18.5]
+  ]);
+  let fileInput = root.querySelector('[data-health-file="inbody"]');
+  Object.defineProperty(fileInput, 'files', { value: [{ name: 'single.xlsx', size: singleBuf.byteLength, arrayBuffer: async () => singleBuf.slice(0) }] });
+  fileInput.dispatchEvent(new cardDom.window.Event('change', { bubbles: true }));
+  await new Promise(resolve => setTimeout(resolve, 25));
+  assert.doesNotMatch(root.textContent, /—\s*%p/);
+
+  const multiBuf = buildSyntheticXlsx([
+    ['검사일', '체중(kg)', '골격근량(kg)', '체지방률(%)', '기초대사량(kcal)'],
+    ['2025-01-01', 70, 32, 18.5, 1650],
+    ['2025-02-01', 69, 32.5, 17.2, '']
+  ]);
+  fileInput = root.querySelector('[data-health-file="inbody"]');
+  Object.defineProperty(fileInput, 'files', { value: [{ name: 'multi.xlsx', size: multiBuf.byteLength, arrayBuffer: async () => multiBuf.slice(0) }] });
+  fileInput.dispatchEvent(new cardDom.window.Event('change', { bubbles: true }));
+  await new Promise(resolve => setTimeout(resolve, 25));
+  const stats = [...root.querySelectorAll('.health-stat')];
+  const fatCard = stats.find(el => el.querySelector('span')?.textContent === '체지방률');
+  assert.match(fatCard.querySelector('div').textContent, /%p/);
+  assert.match(fatCard.querySelector(':scope > small').textContent, /%p/);
+  const bmrCard = stats.find(el => el.querySelector('span')?.textContent === '기초대사량');
+  assert.ok(bmrCard, 'BMR stat card should stay visible when latest scan omits BMR');
+  assert.match(bmrCard.textContent, /01-01 기준 · 최근 미기입/);
+  console.log('PASS: chart non-overlapping labels, integer score ticks, fatPct %p deltas, stale BMR card, control columns, and checkup metrics.');
+} finally {
+  cardDom.window.dispatchEvent(new cardDom.window.Event('pagehide'));
+  cardDom.window.close();
+  for (const [k, d] of Object.entries(cardDescriptors)) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k];
+}
