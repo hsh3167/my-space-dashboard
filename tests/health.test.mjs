@@ -76,6 +76,14 @@ try {
  console.log('PASS: Google-only OAuth, no anonymous Drive reads, local import, disconnect and logout clearing.');
 }finally{dom.window.dispatchEvent(new dom.window.Event('pagehide'));dom.window.close();for(const [k,d] of Object.entries(descriptors))if(d)Object.defineProperty(globalThis,k,d);else delete globalThis[k];}
 
+const waitFor = async (predicate, timeout = 5000) => {
+  const start = Date.now();
+  while (!predicate()) {
+    if (Date.now() - start > timeout) throw new Error('Timed out waiting for async UI update');
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+};
+
 // Synthetic .xlsm workbook hardening: macro binary ignored, uppercase target path, missing cell refs, rPh ignored, and sheet richness tie-break.
 const { zipSync, strToU8 } = await import('fflate');
 function syntheticXlsm() {
@@ -154,7 +162,7 @@ try {
   assert.match(inbodyInput.getAttribute('accept'), /\.xlsm/);
   root.querySelector('[data-health-action="connect"]').click();
   xlsmCallback({ access_token: 'SYNTHETIC_XLSM_TOKEN', expires_in: 3600 });
-  await new Promise(resolve => setTimeout(resolve, 25));
+  await waitFor(() => /동기화가 완료되었습니다/.test(root.textContent));
   assert.deepEqual(downloadedIds, ['synthetic_xlsm']);
   assert.match(root.textContent, /최근 검사 2025-01-01/);
   assert.match(root.textContent, /동기화가 완료되었습니다/);
@@ -164,7 +172,7 @@ try {
   const localInput = root.querySelector('[data-health-file="inbody"]');
   Object.defineProperty(localInput, 'files', { value: [{ name: 'local_synthetic.xlsm', size: xlsmAb.byteLength, arrayBuffer: async () => xlsmAb.slice(0) }] });
   localInput.dispatchEvent(new xlsmDom.window.Event('change', { bubbles: true }));
-  await new Promise(resolve => setTimeout(resolve, 25));
+  await waitFor(() => /파일을 읽었습니다/.test(root.textContent));
   assert.match(root.textContent, /최근 검사 2025-01-01/);
   assert.match(root.textContent, /파일을 읽었습니다/);
 
@@ -172,7 +180,7 @@ try {
   failDownload = true;
   root.querySelector('[data-health-action="connect"]').click();
   xlsmCallback({ access_token: 'SYNTHETIC_XLSM_TOKEN', expires_in: 3600 });
-  await new Promise(resolve => setTimeout(resolve, 25));
+  await waitFor(() => /1개 파일을 읽지 못했습니다/.test(root.textContent));
   assert.match(root.textContent, /1개 파일을 읽지 못했습니다 \(Drive API 또는 읽기 권한을 확인해 주세요\.\)/);
   console.log('PASS: Drive .xlsm sync skips lock files, local .xlsm import works, and failure reason is shown.');
 } finally { xlsmDom.window.dispatchEvent(new xlsmDom.window.Event('pagehide')); xlsmDom.window.close(); for (const [k, d] of Object.entries(xlsmDescriptors)) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
@@ -289,7 +297,7 @@ try {
   let fileInput = root.querySelector('[data-health-file="inbody"]');
   Object.defineProperty(fileInput, 'files', { value: [{ name: 'single.xlsx', size: singleBuf.byteLength, arrayBuffer: async () => singleBuf.slice(0) }] });
   fileInput.dispatchEvent(new cardDom.window.Event('change', { bubbles: true }));
-  await new Promise(resolve => setTimeout(resolve, 25));
+  await waitFor(() => /총 1회/.test(root.textContent));
   assert.doesNotMatch(root.textContent, /—\s*%p/);
 
   const multiBuf = buildSyntheticXlsx([
@@ -300,7 +308,7 @@ try {
   fileInput = root.querySelector('[data-health-file="inbody"]');
   Object.defineProperty(fileInput, 'files', { value: [{ name: 'multi.xlsx', size: multiBuf.byteLength, arrayBuffer: async () => multiBuf.slice(0) }] });
   fileInput.dispatchEvent(new cardDom.window.Event('change', { bubbles: true }));
-  await new Promise(resolve => setTimeout(resolve, 25));
+  await waitFor(() => /총 2회/.test(root.textContent));
   const stats = [...root.querySelectorAll('.health-stat')];
   const fatCard = stats.find(el => el.querySelector('span')?.textContent === '체지방률');
   assert.match(fatCard.querySelector('div').textContent, /%p/);
@@ -404,7 +412,7 @@ try {
   await Promise.resolve(); await Promise.resolve();
   root.querySelector('[data-health-action="connect"]').click();
   fullCallback({ access_token: 'SYNTHETIC_FULL_TOKEN', expires_in: 3600 });
-  await new Promise(resolve => setTimeout(resolve, 40));
+  await waitFor(() => /동기화가 완료되었습니다/.test(root.textContent));
 
   // Tooltip interaction: focusin & click reveal, outside click hides.
   const hit = root.querySelector('.health-hit');
