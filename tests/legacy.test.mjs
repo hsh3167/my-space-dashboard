@@ -23,6 +23,7 @@ test('existing personal/work/project navigation, search and assets boundary', as
     d.querySelector('[data-tab="work"]').click();
     assert.equal(d.querySelector('#link-counter').textContent, '6 LINKS');
     assert.equal(d.querySelectorAll('#dashboard-grid .section-card').length, 3);
+    assert.deepEqual([...d.querySelectorAll('.side-nav [data-tab]')].map(b => b.dataset.tab), ['personal', 'work', 'projects', 'assets', 'health']);
     d.querySelector('[data-tab="projects"]').click();
     assert.equal(d.querySelector('#grid-heading').textContent, '개인 프로젝트');
     assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 8);

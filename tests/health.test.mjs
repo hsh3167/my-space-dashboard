@@ -314,3 +314,139 @@ try {
   cardDom.window.close();
   for (const [k, d] of Object.entries(cardDescriptors)) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k];
 }
+
+// Synthetic 원본정보 sheet: Excel time fraction, safe Drive URL vs unsafe javascript: URL, attached to row.source.
+const srcBody = parseInbody([
+  {
+    name: '측정기록',
+    rows: [
+      ['검사일', '체중(kg)', '골격근량(kg)'],
+      ['2025-01-01', 70, 32],
+      ['2025-02-01', 69.5, 32.5]
+    ]
+  },
+  {
+    name: '원본정보',
+    rows: [
+      ['원본 파일', 'InBody 검사일', '검사시간', 'Google Drive 원본', '비고'],
+      ['scan1.webp', '2025-01-01', 0.5263888888888889, 'https://drive.google.com/file/d/SYNTHETIC/view', '합성 메모 1'],
+      ['scan2.jpg', '2025-02-01', '09:15', 'javascript:alert(1)', '합성 메모 2']
+    ]
+  }
+]);
+assert.equal(srcBody.sources.length, 2);
+assert.equal(srcBody.rows[0].source.time, '12:38');
+assert.equal(srcBody.rows[0].source.url, 'https://drive.google.com/file/d/SYNTHETIC/view');
+assert.equal(srcBody.rows[0].source.note, '합성 메모 1');
+assert.equal(srcBody.rows[1].source.url, '');
+assert.equal(srcBody.rows[1].source.time, '09:15');
+
+// Synthetic checkup hierarchy (H2 group on H3 sections) and unit inference on summary cards only (raw table cells untouched).
+const hierarchyCheckup = parseCheckup([
+  '# 합성 검진',
+  '## 12쪽 — 간기능 검사',
+  '### 세부 간기능',
+  '| 검사 항목 | 금회 결과 | 기준범위 | 과거 결과 |',
+  '| --- | --- | --- | --- |',
+  '| AST(SGOT) | 22 | 0-40 IU/L | 20 |',
+  '| 공복혈당 | 90 mg/dL | 70-99 | 88 |',
+  '## 15쪽 — 영상검사',
+  '### 복부 초음파',
+  '- 합성 소견 내용'
+].join('\n'));
+const detailLiver = hierarchyCheckup.sections.find(s => s.title === '세부 간기능');
+assert.equal(detailLiver.group, '12쪽 — 간기능 검사');
+assert.equal(detailLiver.tables[0].rows[0][1], '22');
+const astCard = hierarchyCheckup.keyMetrics.find(m => m.name === 'AST');
+assert.equal(astCard.value, '22 IU/L');
+assert.equal(astCard.previous, '20 IU/L');
+const glucoseCard = hierarchyCheckup.keyMetrics.find(m => m.name === '공복혈당');
+assert.equal(glucoseCard.value, '90 mg/dL');
+assert.equal(glucoseCard.previous, '88 mg/dL');
+
+// Interactive chart tooltip, checkup search/expand/collapse, 바이오검사 archive, and disconnect clearing.
+const fullDom = new JSDOM('<section id="health-workspace"></section>', { url: 'https://synthetic.example.test/' });
+let fullCallback;
+const fullGlobals = {
+  window: fullDom.window, document: fullDom.window.document, localStorage: fullDom.window.localStorage, location: fullDom.window.location, DOMParser: fullDom.window.DOMParser,
+  google: { accounts: { oauth2: {
+    initTokenClient: config => { fullCallback = config.callback; return { requestAccessToken: () => {} }; },
+    hasGrantedAllScopes: () => true,
+    revoke: (_token, fn) => fn()
+  } } },
+  fetch: async (url) => {
+    if (url.pathname.endsWith('/files')) {
+      const q = url.searchParams.get('q');
+      if (q.includes("name = '자기관리'")) return new Response(JSON.stringify({ files: [{ id: 'syn_root', name: '자기관리', mimeType: 'application/vnd.google-apps.folder' }] }), { status: 200 });
+      if (q.includes("'syn_root'")) return new Response(JSON.stringify({ files: [
+        { id: 'syn_xlsm', name: '합성_인바디.xlsm', mimeType: 'application/vnd.ms-excel.sheet.macroenabled.12', size: String(xlsmAb.byteLength), capabilities: { canDownload: true } },
+        { id: 'syn_checkup_dir', name: '건강검진', mimeType: 'application/vnd.google-apps.folder' },
+        { id: 'syn_bio_dir', name: '바이오검사', mimeType: 'application/vnd.google-apps.folder' }
+      ] }), { status: 200 });
+      if (q.includes("'syn_checkup_dir'")) return new Response(JSON.stringify({ files: [
+        { id: 'syn_md', name: '건강검진 결과.md', mimeType: 'text/markdown', size: '500', capabilities: { canDownload: true } }
+      ] }), { status: 200 });
+      if (q.includes("'syn_bio_dir'")) return new Response(JSON.stringify({ files: [
+        { id: 'syn_bio_img1', name: 'synthetic_bio_1.jpg', mimeType: 'image/jpeg', size: '100', capabilities: { canDownload: true } },
+        { id: 'syn_bio_img2', name: 'synthetic_bio_2.jpg', mimeType: 'image/jpeg', size: '100', capabilities: { canDownload: true } }
+      ] }), { status: 200 });
+    }
+    if (url.pathname.endsWith('/syn_xlsm')) return new Response(xlsmAb.slice(0), { status: 200 });
+    return new Response('# 합성 검진\n## 1쪽 — 개요\n### 간기능\n- AST 정상\n## 2쪽 — 영상\n### 복부 초음파\n- 특이 소견 없음', { status: 200 });
+  }
+};
+const fullDescriptors = Object.fromEntries(Object.keys(fullGlobals).map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+try {
+  for (const [k, v] of Object.entries(fullGlobals)) Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+  localStorage.setItem('myspace.health.oauth-client.v1', 'synthetic.apps.googleusercontent.com');
+  const root = document.querySelector('#health-workspace');
+  mountHealth(root);
+  await Promise.resolve(); await Promise.resolve();
+  root.querySelector('[data-health-action="connect"]').click();
+  fullCallback({ access_token: 'SYNTHETIC_FULL_TOKEN', expires_in: 3600 });
+  await new Promise(resolve => setTimeout(resolve, 40));
+
+  // Tooltip interaction: focusin & click reveal, outside click hides.
+  const hit = root.querySelector('.health-hit');
+  const stage = hit.closest('.health-chart-stage');
+  const tip = stage.querySelector('.health-tooltip');
+  hit.dispatchEvent(new fullDom.window.FocusEvent('focusin', { bubbles: true }));
+  assert.equal(tip.hidden, false);
+  assert.match(tip.textContent, /2025-01-01/);
+  assert.ok(stage.querySelector('.health-point.is-active'));
+  hit.dispatchEvent(new fullDom.window.MouseEvent('click', { bubbles: true }));
+  assert.equal(tip.hidden, false);
+  root.querySelector('.health-heading').dispatchEvent(new fullDom.window.MouseEvent('click', { bubbles: true }));
+  assert.equal(tip.hidden, true);
+  assert.equal(stage.querySelector('.health-point.is-active'), null);
+
+  // Checkup search & expand-all / collapse-all do not touch archive 바이오검사 details.
+  const bioDetails = [...root.querySelectorAll('details')].find(el => el.querySelector('summary')?.textContent.includes('바이오검사 파일 목록'));
+  assert.ok(bioDetails);
+  assert.match(bioDetails.textContent, /2개/);
+  const search = root.querySelector('[data-health-checkup-search]');
+  search.value = '초음파';
+  search.dispatchEvent(new fullDom.window.Event('input', { bubbles: true }));
+  assert.match(root.querySelector('[data-health-checkup-count]').textContent, /1\/2개 일치/);
+  assert.equal(bioDetails.hidden, false);
+  const checkupItems = [...root.querySelectorAll('[data-health-checkup-list] .health-report-section')];
+  assert.equal(checkupItems.filter(el => !el.hidden && el.open).length, 1);
+  search.value = '';
+  search.dispatchEvent(new fullDom.window.Event('input', { bubbles: true }));
+  root.querySelector('[data-health-action="expand-all"]').click();
+  assert.ok(checkupItems.every(el => el.open));
+  assert.equal(bioDetails.open, false);
+  root.querySelector('[data-health-action="collapse-all"]').click();
+  assert.ok(checkupItems.every(el => !el.open));
+
+  // Archive links appear and clear completely on disconnect.
+  assert.match(root.textContent, /synthetic_bio_1\.jpg/);
+  root.querySelector('[data-health-action="disconnect"]').click();
+  assert.doesNotMatch(root.textContent, /synthetic_bio_1\.jpg/);
+  assert.doesNotMatch(root.textContent, /원본 보관함/);
+  console.log('PASS: 원본정보 parsing, H2 group & card unit inference, tooltips, checkup search/expand, and 바이오검사 archive clearing.');
+} finally {
+  fullDom.window.dispatchEvent(new fullDom.window.Event('pagehide'));
+  fullDom.window.close();
+  for (const [k, d] of Object.entries(fullDescriptors)) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k];
+}

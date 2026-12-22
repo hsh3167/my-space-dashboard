@@ -99,14 +99,50 @@ export const metrics = [
   ['targetWeight','적정체중','kg','적정체중kg'], ['weightControl','체중조절','kg','체중조절kg'], ['fatControl','지방조절','kg','지방조절kg'], ['muscleControl','근육조절','kg','근육조절kg']
 ];
 const metricScore = list => list.reduce((sum, r) => sum + metrics.reduce((n, [k]) => n + (r[k] !== null ? 1 : 0), 0), 0);
+function safeDriveUrl(value) {
+  try {
+    const u = new URL(String(value ?? '').trim());
+    return u.protocol === 'https:' && (u.hostname === 'drive.google.com' || u.hostname === 'docs.google.com') ? u.href : '';
+  } catch { return ''; }
+}
+function formatTime(value) {
+  if (typeof value === 'number' && value >= 0 && value < 1) {
+    const total = Math.max(0, Math.min(1439, Math.round(value * 1440)));
+    return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+  }
+  const m = String(value ?? '').match(/\b(\d{1,2}:\d{2})\b/);
+  return m ? m[1] : '';
+}
 export function parseInbody(sheets) {
-  let rows=[], segments=[];
+  let rows=[], segments=[], sources=[];
   for (const sheet of sheets) {
     const headerIndex=sheet.rows.findIndex(r=>r.some(v=>normalized(v)==='검사일')&&r.some(v=>normalized(v)==='골격근량kg')&&r.some(v=>normalized(v)==='체중kg'));
     if (headerIndex>=0) {
       const header=sheet.rows[headerIndex].map(normalized), d=header.indexOf('검사일');
       const candidate=sheet.rows.slice(headerIndex+1).map(r=>({date:date(r[d],sheet.date1904), ...Object.fromEntries(metrics.map(([key,,,label])=>[key,num(r[header.indexOf(label)])]))})).filter(r=>r.date&&r.weight!==null&&r.muscle!==null);
       if(candidate.length>rows.length||(candidate.length===rows.length&&metricScore(candidate)>metricScore(rows))) rows=candidate;
+    }
+    const srcHeaderIndex=sheet.rows.findIndex(r=>{
+      const h=r.map(normalized);
+      return !(h.includes('체중kg')&&h.includes('골격근량kg'))
+        && (h.includes('inbody검사일')||h.includes('검사일'))
+        && (h.includes('googledrive원본')||h.includes('원본파일')||h.includes('비고'));
+    });
+    if (srcHeaderIndex>=0) {
+      const h=sheet.rows[srcHeaderIndex].map(normalized);
+      const dCol=h.includes('inbody검사일')?h.indexOf('inbody검사일'):h.indexOf('검사일');
+      const fileCol=h.indexOf('원본파일'), timeCol=h.indexOf('검사시간'), urlCol=h.indexOf('googledrive원본'), noteCol=h.indexOf('비고');
+      for (const r of sheet.rows.slice(srcHeaderIndex+1)) {
+        const d=date(r[dCol],sheet.date1904);
+        if (!d) continue;
+        sources.push({
+          date:d,
+          fileName:fileCol>=0?String(r[fileCol]??'').trim():'',
+          time:timeCol>=0?formatTime(r[timeCol]):'',
+          url:urlCol>=0?safeDriveUrl(r[urlCol]):'',
+          note:noteCol>=0?String(r[noteCol]??'').trim():''
+        });
+      }
     }
     let kind='', columns=[];
     for (const row of sheet.rows) {
@@ -119,18 +155,28 @@ export function parseInbody(sheets) {
       if(part&&columns.length) segments.push({kind,part,values:columns.map(c=>({date:c.date,value:num(row[c.i])})).filter(x=>x.value!==null)});
     }
   }
-  const byDate=new Map(rows.map(r=>[r.date,r]));
-  return {rows:[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date)),segments};
+  const sourceByDate=new Map(sources.map(s=>[s.date,s]));
+  const byDate=new Map(rows.map(r=>[r.date,sourceByDate.has(r.date)?{...r,source:sourceByDate.get(r.date)}:r]));
+  return {rows:[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date)),segments,sources:[...sourceByDate.values()].sort((a,b)=>a.date.localeCompare(b.date))};
 }
 
 const clean = x => String(x??'').trim().replace(/\*\*/g,'');
+const UNIT_RE = /(mg\/dL|g\/dL|IU\/L|U\/L|mmHg|cm|%|mL\/min\/1\.73[㎡m²2]?)/i;
+const BARE_NUM = /^-?\d+(?:\.\d+)?$/;
 export function parseCheckup(markdown) {
   const source=String(markdown).slice(0,2000000), sections=[];
-  let section={title:'검진 개요',lines:[],tables:[]}; sections.push(section);
+  let currentH2='';
+  let section={title:'검진 개요',group:'',lines:[],tables:[]}; sections.push(section);
   let table=null;
   for (const line of source.split(/\r?\n/)) {
-    const heading=line.match(/^#{1,3}\s+(.+)/);
-    if (heading) {section={title:clean(heading[1]),lines:[],tables:[]};sections.push(section);table=null;continue;}
+    const heading=line.match(/^(#{1,3})\s+(.+)/);
+    if (heading) {
+      const level=heading[1].length, title=clean(heading[2]);
+      if(level===1) currentH2='';
+      else if(level===2) currentH2=title;
+      section={title,group:level===3?currentH2:'',lines:[],tables:[]};
+      sections.push(section);table=null;continue;
+    }
     if (/^\s*\|/.test(line)) {
       const cells=line.trim().replace(/^\||\|$/g,'').split('|').map(clean);
       if(cells.every(c=>/^[:\-\s]+$/.test(c))) continue;
@@ -144,7 +190,15 @@ export function parseCheckup(markdown) {
   const examinationDate=found?date(found[1]):null;
   const entries=sections.flatMap(s=>s.tables.flatMap(t=>t.header[0]?.includes('항목')?t.rows.map(r=>({category:s.title,label:r[0],value:r[1],reference:r.length>=4?r[2]:'',previous:r.length>=4?r[3]:r[2]||''})):[]));
   const preferred=[['공복혈당',/혈당검사.*식전|^공복혈당$/],['HbA1c',/HbA1c-NGSP/i],['총콜레스테롤',/^총콜레스테롤$/],['LDL',/^LDL 콜레스테롤/],['HDL',/^HDL 콜레스테롤/],['중성지방',/^중성지방$/],['혈압',/^혈압\(수축기/],['허리둘레',/^허리둘레$/],['AST',/^AST\(/],['ALT',/^ALT\(/],['γ-GTP',/γ-GTP|감마지티피/i],['혈색소',/^혈색소$/],['크레아티닌',/^크레아티닌$/],['e-GFR',/신사구체여과율/],['요산',/^요산$/],['hs-CRP',/hs-CRP|고감도 C-반응성단백/i]];
-  const keyMetrics=preferred.flatMap(([name,re])=>{const matches=entries.filter(x=>re.test(x.label));const e=matches.find(x=>x.reference&&/\d/.test(x.reference))||matches[0];return e?[{...e,name}]:[];});
+  const keyMetrics=preferred.flatMap(([name,re])=>{
+    const matches=entries.filter(x=>re.test(x.label));
+    const e=matches.find(x=>x.reference&&/\d/.test(x.reference))||matches[0];
+    if(!e) return [];
+    const valUnit=e.value.match(UNIT_RE)?.[0]||'', refUnit=e.reference.match(UNIT_RE)?.[0]||'', unit=valUnit||refUnit;
+    const value=BARE_NUM.test(e.value.trim())&&refUnit?`${e.value.trim()} ${refUnit}`:e.value;
+    const previous=BARE_NUM.test((e.previous||'').trim())&&unit?`${e.previous.trim()} ${unit}`:e.previous;
+    return [{...e,name,value,previous}];
+  });
   const followups=sections.filter(s=>/^(추적검진|정기검진, 기타|검토 요약|전사 판독 메모)$/.test(s.title));
   return {date:examinationDate,sections:sections.filter(s=>s.lines.length||s.tables.length),keyMetrics,followups};
 }

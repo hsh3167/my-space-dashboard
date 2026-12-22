@@ -200,11 +200,8 @@ bearBanner.innerHTML="<div class=\"bear-intro\"><a class=\"bear-logo-link\" href
 bearBanner.addEventListener('error',e=>{const img=e.target;if(img.tagName!=='IMG')return;if(img.closest('.bear-logo-link')){img.replaceWith(Object.assign(document.createElement('strong'),{textContent:'Bear Robotics',className:'bear-logo-text'}));return;}const box=img.closest('.bear-model-image');if(box){box.classList.add('img-missing');box.textContent=img.alt;}},true);
 document.querySelector('.hero').after(bearBanner);
 
-// Add the workspace before binding navigation events.
-const projectTab=document.createElement('button');
-projectTab.className='nav-item';projectTab.type='button';projectTab.dataset.tab='projects';
-projectTab.innerHTML='<span class="nav-icon" data-icon="layers"></span><span>개인 프로젝트</span><span class="nav-shortcut">03</span>';
-document.querySelector('[data-tab="work"]').after(projectTab);
+// Add the workspace before binding navigation events (fallback if missing from HTML).
+if(!document.querySelector('[data-tab="projects"]')){const projectTab=document.createElement('button');projectTab.className='nav-item';projectTab.type='button';projectTab.dataset.tab='projects';projectTab.innerHTML='<span class="nav-icon" data-icon="layers"></span><span>개인 프로젝트</span><span class="nav-shortcut">03</span>';document.querySelector('[data-tab="work"]').after(projectTab);}
 window.mySpaceRerender=render;
 // Bookmark sync API (assets/bookmark-sync.mjs). The 'projects' slot list is synced separately by ProjectHub.
 window.MySpaceLinks={
