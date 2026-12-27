@@ -37,6 +37,7 @@ export class AssetClient {
       if (response.status === 401) { if (!token || token === this.session?.accessToken) this.lock(); throw new Error('로그인이 만료되었습니다. 다시 로그인해 주세요.'); }
       if (code === '23505') throw new Error('이미 등록된 데이터입니다. 중복 업로드 또는 계좌 별칭을 확인하세요.');
       if (code === 'PGRST202') throw new Error('자산관리 DB 초기 설정이 필요합니다. Supabase SQL 설정을 먼저 완료해 주세요.');
+      if (code === 'PGRST205') throw new Error('Supabase 테이블을 찾을 수 없습니다. 해당 마이그레이션 SQL을 실행해 주세요.');
       if (code === '22023' || code === '23514') throw new Error('입력 데이터 또는 기준일을 확인하세요. 이전 기준일로 현재 잔액을 덮어쓸 수 없습니다.');
       if (response.status === 403) throw new Error('접근 권한이 없습니다. 본인 계정 등록과 RLS 설정을 확인하세요.');
       throw new Error('요청을 완료하지 못했습니다. 연결과 입력 내용을 확인해 주세요.');

@@ -62,7 +62,9 @@ async function sync(mode = 'auto') {
       lastOk = Date.now(); lastPull = lastOk;
       show('ok');
     } catch (error) {
-      show('error', error?.message);
+      const msg = error?.message || '동기화하지 못했습니다.';
+      show('error', msg);
+      if (mode === 'manual') notifyUser(`동기화 실패: ${msg} (006_dashboard_bookmarks.sql 확인)`);
     } finally {
       running = null;
     }
@@ -90,7 +92,7 @@ document.addEventListener('visibilitychange', () => {
 });
 chip?.addEventListener('click', () => {
   if (!client) { Hub?.openLogin?.(); return; }
-  void sync('auto');
+  void sync('manual');
 });
 
 Hub?.onAuthChange?.((authorized, signedClient) => {

@@ -16,4 +16,5 @@ drop policy if exists dashboard_bookmarks_owner_only on public.dashboard_bookmar
 create policy dashboard_bookmarks_owner_only on public.dashboard_bookmarks for all to authenticated
 using ((select public.asset_access_allowed()) and owner_id=(select auth.uid()))
 with check ((select public.asset_access_allowed()) and owner_id=(select auth.uid()));
+notify pgrst, 'reload schema';
 commit;

@@ -67,6 +67,19 @@ test('usage counts merge without losing clicks from either device', () => {
     { a: { n: 5, t: 10 }, b: { n: 1, t: 1 }, c: { n: 2, t: 7 } });
 });
 
+test('missing dashboard_bookmarks table (PGRST205) surfaces a migration error message', async () => {
+  const fetcher = async (url) => {
+    const path = new URL(url).pathname;
+    if (path.includes('/token')) return result({ access_token: 'test-access', expires_in: 3600 });
+    if (path === '/auth/v1/user') return result({ id: 'synthetic-owner' });
+    if (path.endsWith('/asset_access_allowed')) return result(true);
+    return result({ code: 'PGRST205', message: "Could not find the table 'public.dashboard_bookmarks' in the schema cache" }, 404);
+  };
+  const client = new AssetClient(config, fetcher);
+  await client.login('owner@example.test', 'password-for-test');
+  await assert.rejects(readBookmarks(client), /마이그레이션 SQL/);
+});
+
 test('PostgreSQL RLS: dashboard_bookmarks is private to the registered owner', async () => {
   const db = await database(['001_assets.sql', '006_dashboard_bookmarks.sql']);
   try {

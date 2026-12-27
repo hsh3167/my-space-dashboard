@@ -2,8 +2,10 @@
 // MY SPACE • v1.0.0 — GitHub Pages-ready, no build step or API keys.
 const STORAGE_KEY = 'myspace.dashboard.v1';
 const LINKS_MODIFIED_KEY = 'myspace.dashboard.modifiedAt';
+const SEEDED_KEY = 'myspace.seeded.v1';
 const USAGE_KEY = 'myspace.usage.v1';
 const FAVICON_KEY = 'myspace.favicons';
+const ADDED_DEFAULTS = [['ai','muse']];
 const TAB_ORDER = ['personal','work','projects','assets','health'];
 const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
 const ICON_PATHS = {
@@ -51,7 +53,7 @@ const WORK_IDS=['workapps','workparts','worksystems'];
 function defaults(){return {
  office:[],
  portal:[site('naver','네이버','https://www.naver.com','N','#4cdb96','#203d34'),site('google','Google','https://www.google.com','G','#8ebeff','#263752')],
- ai:[site('chatgpt','ChatGPT','https://chatgpt.com','✳','#75dbc4','#1b3d3a'),site('claude','Claude','https://claude.ai','✺','#dda587','#402e2b'),site('gemini','Gemini','https://gemini.google.com','✦','#b6a5ff','#302949')],
+ ai:[site('chatgpt','ChatGPT','https://chatgpt.com','✳','#75dbc4','#1b3d3a'),site('claude','Claude','https://claude.ai','✺','#dda587','#402e2b'),site('gemini','Gemini','https://gemini.google.com','✦','#b6a5ff','#302949'),site('muse','Muse','https://muse.ai','M','#8cc8ff','#24354d')],
  dev:[site('github','GitHub','https://github.com','⌘','#eaedfa','#303541'),site('supabase','Supabase','https://supabase.com/dashboard','S','#69dca1','#1f4138'),site('vercel','Vercel','https://vercel.com/dashboard','▲','#f2f2f7','#303542')],
  projects:Array.from({length:5},(_,i)=>site(`slot-${i+1}`,`사이트 ${String(i+1).padStart(2,'0')}`,'','+','#a7a6cb','#252b3a')),
  social:[site('gmail-personal','Gmail','https://mail.google.com','M','#e78a8a','#442b37'),site('linkedin','LinkedIn','https://www.linkedin.com','in','#7db9ef','#233a50'),site('navercafe','네이버 카페','https://cafe.naver.com','C','#75daa7','#234133')],
@@ -61,10 +63,12 @@ function defaults(){return {
  workparts:[site('misumi','MISUMI','https://www.misumi.co.kr/','M','#9ec6ff','#273b54'),site('meviy','meviy','https://meviy.misumi-ec.com/ko-kr/','m','#98e0c4','#1f423d')],
  worksystems:[]
 };}
-function loadData(){try{const stored=JSON.parse(localStorage.getItem(STORAGE_KEY));if(stored && typeof stored==='object' && !Array.isArray(stored)){const base=defaults();Object.keys(base).forEach(k=>{if(Array.isArray(stored[k]))base[k]=stored[k].filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string').map(x=>({id:x.id.slice(0,80),name:x.name.slice(0,45),url:typeof x.url==='string'?x.url.slice(0,500):'',initial:typeof x.initial==='string'?x.initial.slice(0,3):'↗',color:typeof x.color==='string'&&/^#[0-9a-f]{6}$/i.test(x.color)?x.color:'#b7baff',bg:typeof x.bg==='string'&&/^#[0-9a-f]{6}$/i.test(x.bg)?x.bg:'#2b2e41'})).slice(0,100);});return base;}}catch(e){console.warn('Local data could not be loaded',e);}return defaults();}
+function readSeeded(){try{const raw=JSON.parse(localStorage.getItem(SEEDED_KEY)||'[]');return new Set(Array.isArray(raw)?raw:[]);}catch{return new Set();}}
+function markAllSeeded(){try{const s=readSeeded();ADDED_DEFAULTS.forEach(([,id])=>s.add(id));localStorage.setItem(SEEDED_KEY,JSON.stringify([...s]));}catch{}}
+function loadData(){try{const stored=JSON.parse(localStorage.getItem(STORAGE_KEY));if(stored && typeof stored==='object' && !Array.isArray(stored)){const fresh=defaults(),base=defaults();Object.keys(base).forEach(k=>{if(Array.isArray(stored[k]))base[k]=stored[k].filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string').map(x=>({id:x.id.slice(0,80),name:x.name.slice(0,45),url:typeof x.url==='string'?x.url.slice(0,500):'',initial:typeof x.initial==='string'?x.initial.slice(0,3):'↗',color:typeof x.color==='string'&&/^#[0-9a-f]{6}$/i.test(x.color)?x.color:'#b7baff',bg:typeof x.bg==='string'&&/^#[0-9a-f]{6}$/i.test(x.bg)?x.bg:'#2b2e41'})).slice(0,100);});const seeded=readSeeded();let added=false;for(const [cat,id] of ADDED_DEFAULTS){if(seeded.has(id))continue;const def=fresh[cat]?.find(x=>x.id===id);const host=def?domain(def.url).toLowerCase():'';const exists=Object.values(base).flat().some(x=>x.id===id||(host&&domain(x.url).toLowerCase()===host));if(def&&!exists&&base[cat].length<100){base[cat].push(def);added=true;}seeded.add(id);}localStorage.setItem(SEEDED_KEY,JSON.stringify([...seeded]));if(added){localStorage.setItem(STORAGE_KEY,JSON.stringify(base));localStorage.setItem(LINKS_MODIFIED_KEY,String(Date.now()));}return base;}}catch(e){console.warn('Local data could not be loaded',e);}return defaults();}
 const requestedView=new URLSearchParams(location.search).get('view');
 let data=loadData(),currentTab=requestedView==='office'?'projects':(['work','projects','assets','health'].includes(requestedView)?requestedView:'personal'),query='',editing=null,toastTimer;
-function save(silent=false){try{const snapshot={...data};if(window.ProjectHub?.signedIn())delete snapshot.projects;localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot));if(!silent){localStorage.setItem(LINKS_MODIFIED_KEY,String(Date.now()));window.dispatchEvent(new CustomEvent('myspace:links-saved'));}return true;}catch(err){notify('이 브라우저에서는 저장할 수 없습니다. JSON으로 백업해 주세요.');return false;}}
+function save(silent=false){try{const snapshot={...data};if(window.ProjectHub?.signedIn())delete snapshot.projects;localStorage.setItem(STORAGE_KEY,JSON.stringify(snapshot));markAllSeeded();if(!silent){localStorage.setItem(LINKS_MODIFIED_KEY,String(Date.now()));window.dispatchEvent(new CustomEvent('myspace:links-saved'));}return true;}catch(err){notify('이 브라우저에서는 저장할 수 없습니다. JSON으로 백업해 주세요.');return false;}}
 const $=s=>document.querySelector(s);
 function isSafeUrl(url){try{let u=new URL(url);return ['https:','http:'].includes(u.protocol);}catch{return false;}}
 function domain(url){if(!url)return '주소를 등록하세요';try{let d=new URL(url).hostname;return d.replace(/^www\./,'');}catch{return '주소를 확인하세요';}}

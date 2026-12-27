@@ -187,7 +187,7 @@ async def main():
         await page.route("**/assets/public-config.mjs", config_route)
         await page.route(PROJECT + "/**", backend)
         await page.goto(BASE, wait_until="domcontentloaded")
-        await expect(page.locator("#link-counter")).to_have_text("16 LINKS")
+        await expect(page.locator("#link-counter")).to_have_text("17 LINKS")
         await expect(page.locator("#dashboard-grid .section-card")).to_have_count(7)
         await page.locator("#site-search").fill("ChatGPT")
         await expect(page.locator("#dashboard-grid .site-link")).to_have_count(1)

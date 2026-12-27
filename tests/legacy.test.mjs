@@ -16,7 +16,8 @@ async function app(url = 'https://example.test/') {
 test('existing personal/work/project navigation, search and assets boundary', async () => {
   const dom = await app(); const { document: d, Event } = dom.window;
   try {
-    assert.equal(d.querySelector('#link-counter').textContent, '16 LINKS');
+    assert.equal(d.querySelector('#link-counter').textContent, '17 LINKS');
+    assert.ok(d.querySelector('a[href="https://muse.ai"]'));
     assert.equal(d.querySelectorAll('#dashboard-grid .section-card').length, 7);
     const search = d.querySelector('#site-search'); search.value = 'ChatGPT'; search.dispatchEvent(new Event('input'));
     assert.equal(d.querySelectorAll('#dashboard-grid .site-link').length, 1);
@@ -33,7 +34,7 @@ test('existing personal/work/project navigation, search and assets boundary', as
     assert.equal(d.querySelector('#breadcrumb-active').textContent, 'Assets');
     d.querySelector('[data-tab="personal"]').click();
     assert.equal(d.querySelector('#asset-workspace').hidden, true);
-    assert.equal(d.querySelector('#link-counter').textContent, '16 LINKS');
+    assert.equal(d.querySelector('#link-counter').textContent, '17 LINKS');
   } finally { dom.window.close(); }
 });
 test('personal websites section is removed; shortcut editing stays local and project catalog is public', async () => {
@@ -63,6 +64,35 @@ test('personal websites section is removed; shortcut editing stays local and pro
     assert.equal(backup.projects.length,8);
     assert.equal(Object.keys(backup.links).includes('assets'),false);
   } finally { dom.window.close(); }
+});
+test('newly added default AI link (Muse) is seeded once into existing storage and respects deletion', async () => {
+  const legacy = { ai: [{ id: 'chatgpt', name: 'ChatGPT', url: 'https://chatgpt.com' }] };
+  const loadWithStorage = async (storage) => {
+    const dom = new JSDOM(await readFile(new URL('../index.html', import.meta.url), 'utf8'), { url: 'https://example.test/', runScripts: 'outside-only' });
+    dom.window.scrollTo = () => {};
+    dom.window.confirm = () => true;
+    dom.window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    dom.window.HTMLDialogElement.prototype.close = function () { this.open = false; };
+    for (const [k, v] of Object.entries(storage)) dom.window.localStorage.setItem(k, v);
+    dom.window.eval(await readFile(new URL('../projects.js', import.meta.url), 'utf8'));
+    dom.window.eval(await readFile(new URL('../app.js', import.meta.url), 'utf8'));
+    return dom;
+  };
+  const first = await loadWithStorage({ 'myspace.dashboard.v1': JSON.stringify(legacy) });
+  let snapshot;
+  try {
+    assert.ok(first.window.document.querySelector('a[href="https://muse.ai"]'));
+    const afterSeed = JSON.parse(first.window.localStorage.getItem('myspace.dashboard.v1'));
+    afterSeed.ai = afterSeed.ai.filter(x => x.id !== 'muse');
+    snapshot = {
+      'myspace.dashboard.v1': JSON.stringify(afterSeed),
+      'myspace.seeded.v1': first.window.localStorage.getItem('myspace.seeded.v1')
+    };
+  } finally { first.window.close(); }
+  const second = await loadWithStorage(snapshot);
+  try {
+    assert.equal(second.window.document.querySelector('a[href="https://muse.ai"]'), null);
+  } finally { second.window.close(); }
 });
 test('asset deep link opens only its workspace, leaving default link tabs public', async () => {
   const dom = await app('https://example.test/?view=assets');
