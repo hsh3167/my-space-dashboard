@@ -5,7 +5,7 @@
 ## 포함된 기능
 
 - 개인용 / 업무용 탭
-- 개인용: 포털(네이버·구글), AI(ChatGPT·Claude·Gemini), 개발(GitHub·Supabase·Vercel), 소셜(Gmail·LinkedIn·네이버 카페), 미디어(Netflix·쿠팡플레이·YouTube), 저장소(Google Drive·네이버 MYBOX)
+- 개인용: 포털(네이버·구글), AI(ChatGPT·Claude·Gemini·Muse·네이버 버드), 개발(GitHub·Supabase·Vercel), 소셜(Gmail·LinkedIn·네이버 카페·Instagram·Threads), 미디어(Netflix·쿠팡플레이·YouTube), 저장소(Google Drive·네이버 MYBOX)
 - 업무용: Slack, Google Calendar, Gmail, Google Drive
 - 각 사이트 클릭 시 새 탭에서 열기
 - 일반 즐겨찾기 링크 추가·편집·삭제

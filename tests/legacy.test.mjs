@@ -16,8 +16,11 @@ async function app(url = 'https://example.test/') {
 test('existing personal/work/project navigation, search and assets boundary', async () => {
   const dom = await app(); const { document: d, Event } = dom.window;
   try {
-    assert.equal(d.querySelector('#link-counter').textContent, '17 LINKS');
+    assert.equal(d.querySelector('#link-counter').textContent, '20 LINKS');
     assert.ok(d.querySelector('a[href="https://muse.ai"]'));
+    assert.ok(d.querySelector('a[href="https://bird.naver.com"]'));
+    assert.ok(d.querySelector('a[href="https://www.instagram.com"]'));
+    assert.ok(d.querySelector('a[href="https://www.threads.com"]'));
     assert.equal(d.querySelectorAll('#dashboard-grid .section-card').length, 7);
     const search = d.querySelector('#site-search'); search.value = 'ChatGPT'; search.dispatchEvent(new Event('input'));
     assert.equal(d.querySelectorAll('#dashboard-grid .site-link').length, 1);
@@ -34,7 +37,7 @@ test('existing personal/work/project navigation, search and assets boundary', as
     assert.equal(d.querySelector('#breadcrumb-active').textContent, 'Assets');
     d.querySelector('[data-tab="personal"]').click();
     assert.equal(d.querySelector('#asset-workspace').hidden, true);
-    assert.equal(d.querySelector('#link-counter').textContent, '17 LINKS');
+    assert.equal(d.querySelector('#link-counter').textContent, '20 LINKS');
   } finally { dom.window.close(); }
 });
 test('personal websites section is removed; shortcut editing stays local and project catalog is public', async () => {
@@ -65,8 +68,11 @@ test('personal websites section is removed; shortcut editing stays local and pro
     assert.equal(Object.keys(backup.links).includes('assets'),false);
   } finally { dom.window.close(); }
 });
-test('newly added default AI link (Muse) is seeded once into existing storage and respects deletion', async () => {
-  const legacy = { ai: [{ id: 'chatgpt', name: 'ChatGPT', url: 'https://chatgpt.com' }] };
+test('newly added default links (Muse, Naver Bird, Instagram, Threads) are seeded once into existing storage and respect deletion', async () => {
+  const legacy = {
+    ai: [{ id: 'chatgpt', name: 'ChatGPT', url: 'https://chatgpt.com' }],
+    social: [{ id: 'gmail-personal', name: 'Gmail', url: 'https://mail.google.com' }]
+  };
   const loadWithStorage = async (storage) => {
     const dom = new JSDOM(await readFile(new URL('../index.html', import.meta.url), 'utf8'), { url: 'https://example.test/', runScripts: 'outside-only' });
     dom.window.scrollTo = () => {};
@@ -82,8 +88,12 @@ test('newly added default AI link (Muse) is seeded once into existing storage an
   let snapshot;
   try {
     assert.ok(first.window.document.querySelector('a[href="https://muse.ai"]'));
+    assert.ok(first.window.document.querySelector('a[href="https://bird.naver.com"]'));
+    assert.ok(first.window.document.querySelector('a[href="https://www.instagram.com"]'));
+    assert.ok(first.window.document.querySelector('a[href="https://www.threads.com"]'));
     const afterSeed = JSON.parse(first.window.localStorage.getItem('myspace.dashboard.v1'));
-    afterSeed.ai = afterSeed.ai.filter(x => x.id !== 'muse');
+    afterSeed.ai = afterSeed.ai.filter(x => x.id !== 'muse' && x.id !== 'naver-bird');
+    afterSeed.social = afterSeed.social.filter(x => x.id !== 'instagram' && x.id !== 'threads');
     snapshot = {
       'myspace.dashboard.v1': JSON.stringify(afterSeed),
       'myspace.seeded.v1': first.window.localStorage.getItem('myspace.seeded.v1')
@@ -92,6 +102,9 @@ test('newly added default AI link (Muse) is seeded once into existing storage an
   const second = await loadWithStorage(snapshot);
   try {
     assert.equal(second.window.document.querySelector('a[href="https://muse.ai"]'), null);
+    assert.equal(second.window.document.querySelector('a[href="https://bird.naver.com"]'), null);
+    assert.equal(second.window.document.querySelector('a[href="https://www.instagram.com"]'), null);
+    assert.equal(second.window.document.querySelector('a[href="https://www.threads.com"]'), null);
   } finally { second.window.close(); }
 });
 test('asset deep link opens only its workspace, leaving default link tabs public', async () => {

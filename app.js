@@ -5,7 +5,7 @@ const LINKS_MODIFIED_KEY = 'myspace.dashboard.modifiedAt';
 const SEEDED_KEY = 'myspace.seeded.v1';
 const USAGE_KEY = 'myspace.usage.v1';
 const FAVICON_KEY = 'myspace.favicons';
-const ADDED_DEFAULTS = [['ai','muse']];
+const ADDED_DEFAULTS = [['ai','muse'],['ai','naver-bird'],['social','instagram'],['social','threads']];
 const TAB_ORDER = ['personal','work','projects','assets','health'];
 const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
 const ICON_PATHS = {
@@ -53,10 +53,10 @@ const WORK_IDS=['workapps','workparts','worksystems'];
 function defaults(){return {
  office:[],
  portal:[site('naver','네이버','https://www.naver.com','N','#4cdb96','#203d34'),site('google','Google','https://www.google.com','G','#8ebeff','#263752')],
- ai:[site('chatgpt','ChatGPT','https://chatgpt.com','✳','#75dbc4','#1b3d3a'),site('claude','Claude','https://claude.ai','✺','#dda587','#402e2b'),site('gemini','Gemini','https://gemini.google.com','✦','#b6a5ff','#302949'),site('muse','Muse','https://muse.ai','M','#8cc8ff','#24354d')],
+ ai:[site('chatgpt','ChatGPT','https://chatgpt.com','✳','#75dbc4','#1b3d3a'),site('claude','Claude','https://claude.ai','✺','#dda587','#402e2b'),site('gemini','Gemini','https://gemini.google.com','✦','#b6a5ff','#302949'),site('muse','Muse','https://muse.ai','M','#8cc8ff','#24354d'),site('naver-bird','네이버 버드','https://bird.naver.com','B','#4cdb96','#203d34')],
  dev:[site('github','GitHub','https://github.com','⌘','#eaedfa','#303541'),site('supabase','Supabase','https://supabase.com/dashboard','S','#69dca1','#1f4138'),site('vercel','Vercel','https://vercel.com/dashboard','▲','#f2f2f7','#303542')],
  projects:Array.from({length:5},(_,i)=>site(`slot-${i+1}`,`사이트 ${String(i+1).padStart(2,'0')}`,'','+','#a7a6cb','#252b3a')),
- social:[site('gmail-personal','Gmail','https://mail.google.com','M','#e78a8a','#442b37'),site('linkedin','LinkedIn','https://www.linkedin.com','in','#7db9ef','#233a50'),site('navercafe','네이버 카페','https://cafe.naver.com','C','#75daa7','#234133')],
+ social:[site('gmail-personal','Gmail','https://mail.google.com','M','#e78a8a','#442b37'),site('linkedin','LinkedIn','https://www.linkedin.com','in','#7db9ef','#233a50'),site('navercafe','네이버 카페','https://cafe.naver.com','C','#75daa7','#234133'),site('instagram','Instagram','https://www.instagram.com','IG','#f090b8','#47283b'),site('threads','Threads','https://www.threads.com','@','#e6e8f2','#2d303c')],
  media:[site('netflix','Netflix','https://www.netflix.com','N','#f17580','#48252e'),site('coupang','쿠팡플레이','https://www.coupangplay.com','C','#90a8ef','#293451'),site('youtube','YouTube','https://www.youtube.com','▶','#f38d89','#4b2c34')],
  storage:[site('gdrive-personal','Google Drive','https://drive.google.com','▲','#9bd3a5','#294035'),site('mybox','네이버 MYBOX','https://mybox.naver.com','☁','#8bc4ef','#293c4a')],
  workapps:[site('slack','Slack','https://app.slack.com/client','S','#cfacff','#392d4b'),site('gcal','Google Calendar','https://calendar.google.com','31','#91b8ff','#263855'),site('gmail-work','Gmail','https://mail.google.com','M','#e78a8a','#442b37'),site('gdrive-work','Google Drive','https://drive.google.com','▲','#9bd3a5','#294035')],
