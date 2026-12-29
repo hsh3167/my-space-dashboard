@@ -770,3 +770,4 @@
   emitAuth();
   void reloadPublic();
 })();
+
