@@ -3,15 +3,173 @@
   const KEY = "myspace.project-lab.v1";
   const MAIN_KEY = "myspace.dashboard.v1";
   const TYPE_NAMES = { web: "웹페이지", simulation: "시뮬레이션", github: "GitHub", drive: "Google Drive", chatgpt: "ChatGPT", other: "기타 자료" };
-  const CATEGORY_NAMES = { robotics: "로봇", mechanical: "기구설계", simulation: "시뮬레이션", web: "웹 · 데이터", other: "기타" };
-  const defaults = () => [
-    { id:"f1", name:"F1 Dashboard", category:"web", summary:"F1 경기 결과, 드라이버와 컨스트럭터 순위를 살펴보는 대시보드", notes:"API 갱신과 데이터 수집 상태 점검", links:[{type:"github",label:"GitHub 저장소",url:"https://github.com/hsh3167/f1-dashboard"}] },
-    { id:"lifting", name:"리프팅 모듈", category:"mechanical", summary:"리프팅 구조 설계, 부품 선정 및 구동 시뮬레이션", notes:"모터 토크, 하중, 속도와 제작 원가 검토", links:[{type:"github",label:"GitHub 저장소",url:"https://github.com/hsh3167/lifting-module-new-carti-"}] },
-    { id:"cruze", name:"Cruze Mechanical Lab", category:"mechanical", summary:"크루즈 차량 모델링과 내부 기계 부품 시각화", notes:"형상 완성도와 부품 정확도 보강", links:[{type:"github",label:"GitHub 저장소",url:"https://github.com/hsh3167/cruze-mechanical-lab"}] },
-    { id:"myspace", name:"My Space 대시보드", category:"web", summary:"개인·업무·자산·프로젝트를 모은 맞춤형 대시보드", notes:"개인 프로젝트 허브 기능 확대", links:[{type:"web",label:"배포된 웹페이지",url:"https://hsh3167.github.io/my-space-dashboard/"},{type:"github",label:"GitHub 저장소",url:"https://github.com/hsh3167/my-space-dashboard"}] },
-    { id:"robot-arm", name:"로봇 암 설계", category:"robotics", summary:"로봇 암 구조·관절 구동·설계 자료 모음", notes:"설계 자료와 구현 결과 링크 추가 예정", links:[] },
-    { id:"amr-sim", name:"AMR 동역학 시뮬레이션", category:"simulation", summary:"모바일 로봇 구동·단차·마찰·회전 동역학 실험", notes:"시뮬레이터 실행 주소 또는 자료 폴더 연결 예정", links:[] }
+  const CATEGORY_NAMES = {
+    robotics: "로봇",
+    mechanical: "기구설계",
+    web: "웹 · AI",
+    game: "게임",
+    family: "가족 · 교육",
+    simulation: "시뮬레이션",
+    other: "기타"
+  };
+  const CATEGORY_ICONS = {
+    robotics: "♧",
+    mechanical: "⚙",
+    web: "▦",
+    game: "◈",
+    family: "★",
+    simulation: "⌁",
+    other: "✧"
+  };
+  const LEGACY_CATEGORY_FALLBACK = { game: "simulation", family: "other" };
+  const RETIRED_IDS = ["lifting", "amr-sim"];
+  const GITHUB_PROJECTS = () => [
+    {
+      id: "robot-arm",
+      name: "SCARA 5절 링크 로봇 암",
+      category: "robotics",
+      summary: "회사 재고 부품 기반 5절 링크 SCARA 로봇 암 설계 및 V5.9 Astra 카메라 장착 3D 시뮬레이션",
+      notes: "",
+      links: [
+        { type: "simulation", label: "SCARA V5.9 시뮬레이션", url: "https://hsh3167.github.io/ROBOT-AMR-4-AXIS/sim/v59.html#camera" },
+        { type: "web", label: "프로젝트 페이지", url: "https://hsh3167.github.io/ROBOT-AMR-4-AXIS/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/ROBOT-AMR-4-AXIS" }
+      ]
+    },
+    {
+      id: "project-1794929106616-1h7qd",
+      name: "대학생 AMR 프로젝트 (Pro · Eco)",
+      category: "robotics",
+      summary: "대학생 팀과 진행하는 build123d 기반 6륜 보기 링크 Pro·3030 프로파일 Eco 모델 및 주행 동역학 시뮬레이션",
+      notes: "",
+      links: [
+        { type: "simulation", label: "3D 뷰어 · 동역학 시뮬", url: "https://hsh3167.github.io/amr_project/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/amr_project" }
+      ]
+    },
+    {
+      id: "rover-x-amr",
+      name: "ROVER-X 탑재형 AMR 컨셉 설계",
+      category: "robotics",
+      summary: "ROVER-X 하부 위에 수직 리프트·360° 회전 모듈·작업 모듈·RGB-D 카메라를 결합한 공장용·식당용 AMR 컨셉 설계",
+      notes: "",
+      links: [
+        { type: "simulation", label: "컨셉 뷰어", url: "https://hsh3167.github.io/amr_project_lifting_rotating_conveyor/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/amr_project_lifting_rotating_conveyor" }
+      ]
+    },
+    {
+      id: "cruze",
+      name: "Cruze Mechanical Lab",
+      category: "mechanical",
+      summary: "크루즈 1.4T 전체 차량 R4/R10 모델과 V2 엔진 내부 기계 부품·구동계 동작을 탐구하는 3D 웹 플랫폼",
+      notes: "",
+      links: [
+        { type: "simulation", label: "3D 차량 · 엔진 뷰어", url: "https://hsh3167.github.io/cruze-mechanical-lab/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/cruze-mechanical-lab" }
+      ]
+    },
+    {
+      id: "friday-workbench",
+      name: "FRIDAY 역설계 워크벤치",
+      category: "mechanical",
+      summary: "공개 자료와 사진을 바탕으로 유압·전동 복합 로봇 손의 구조와 치수를 추정·계산하는 독립 역설계 워크벤치",
+      notes: "",
+      links: [
+        { type: "simulation", label: "역설계 워크벤치", url: "https://hsh3167.github.io/holiday/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/holiday" }
+      ]
+    },
+    {
+      id: "3d-model-showcase",
+      name: "3D 모델링 아카이브 & 쇼케이스",
+      category: "mechanical",
+      summary: "GitHub 및 Google Drive 기반 3D 모델링 아카이브와 Three.js 인터랙티브 웹 쇼케이스",
+      notes: "",
+      links: [
+        { type: "web", label: "3D 쇼케이스", url: "https://hsh3167.github.io/3d-model-showcase/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/3d-model-showcase" }
+      ]
+    },
+    {
+      id: "f1",
+      name: "F1 2026 패독 대시보드",
+      category: "web",
+      summary: "2026 F1 드라이버·컨스트럭터 순위, 서킷 도면, 머신 기술 정보와 최신 뉴스를 매일 자동 갱신하는 대시보드",
+      notes: "",
+      links: [
+        { type: "web", label: "대시보드 열기", url: "https://hsh3167.github.io/f1-dashboard/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/f1-dashboard" }
+      ]
+    },
+    {
+      id: "myspace",
+      name: "My Space 대시보드",
+      category: "web",
+      summary: "개인·업무 링크, 프로젝트 허브, 자산관리, 건강관리를 하나로 통합한 다크 테마 개인 대시보드",
+      notes: "",
+      links: [
+        { type: "web", label: "배포된 웹페이지", url: "https://hsh3167.github.io/my-space-dashboard/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/my-space-dashboard" }
+      ]
+    },
+    {
+      id: "mechanomancer-ai-studio",
+      name: "AI Collab Studio (Mechanomancer)",
+      category: "web",
+      summary: "구독형 AI(ChatGPT·Gemini·Meta Muse) 단체톡방 토론, Mechanomancer 쇼츠 업무 분담 및 토큰 모니터링 로컬 스튜디오",
+      notes: "",
+      links: [
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/mechanomancer-ai-studio" }
+      ]
+    },
+    {
+      id: "project-1797431739294-sjeh7",
+      name: "APEX FORMULA · MONZA 2026",
+      category: "game",
+      summary: "11개 팀과 드라이버를 선택해 몬자 서킷을 달리는 WebGL 2 기반 3D F1 레이싱 게임",
+      notes: "",
+      links: [
+        { type: "web", label: "바로 플레이", url: "https://hsh3167.github.io/f1_racing_game-3d-/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/f1_racing_game-3d-" }
+      ]
+    },
+    {
+      id: "project-1794929938135-ccvxh",
+      name: "Super Kart Grand Prix V5.0",
+      category: "game",
+      summary: "PBR 텍스처, 9코스 챔피언십 컵, 고스트 타임어택 및 아케이드/시뮬레이션 모드를 지원하는 3D 카트 레이싱 게임",
+      notes: "",
+      links: [
+        { type: "web", label: "게임 실행", url: "https://hsh3167.github.io/CART_RACING/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/CART_RACING" }
+      ]
+    },
+    {
+      id: "seojun-edu",
+      name: "Hero Academy (서준 초등 교육)",
+      category: "family",
+      summary: "초등 2학년 수학 12단원과 통합교과 4권을 태블릿 터치 미니게임으로 학습하는 서준이 전용 교육 PWA 웹앱",
+      notes: "",
+      links: [
+        { type: "web", label: "웹앱 열기 (Vercel)", url: "https://seojun-edu.vercel.app/" },
+        { type: "web", label: "GitHub Pages", url: "https://hsh3167.github.io/SEOJUN_EDU/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/SEOJUN_EDU" }
+      ]
+    },
+    {
+      id: "hanseojun",
+      name: "서준이의 세계 · SEOJUN WORLD",
+      category: "family",
+      summary: "배움·추억·게임·작품 네 행성으로 구성된 서준이 개인 홈페이지 및 가족 아카이브",
+      notes: "",
+      links: [
+        { type: "web", label: "홈페이지 열기", url: "https://hsh3167.github.io/hanseojun/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/hanseojun" }
+      ]
+    }
   ];
+  const defaults = () => GITHUB_PROJECTS().map(p => ({ ...p, links: p.links.map(l => ({ ...l })) }));
   const el = value => String(value == null ? "" : value).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]);
   const safe = value => {
     try {
@@ -57,19 +215,10 @@
     } catch { /* Fall back to the starter collection. */ }
     return initial();
   }
-  // Latest owner-approved public catalog snapshot. Database remains authoritative online.
-  const publicFallback = () => {
-    const base=defaults().map(p=>({...p,notes:"",is_public:true,links:p.links.map(l=>({...l}))}));
-    base.find(p=>p.id==="f1").links.push({type:"web",label:"웹페이지",url:"https://hsh3167.github.io/f1-dashboard/"});
-    base.find(p=>p.id==="cruze").links.push({type:"web",label:"웹페이지",url:"https://hsh3167.github.io/cruze-mechanical-lab/"});
-    base.push({id:"project-1794929106616-1h7qd",name:"대학생 amr project",category:"robotics",summary:"대학생들과 함께 진행하고 있는 amr project",notes:"",is_public:true,
-      links:[{type:"web",label:"AMR PROJECT",url:"https://hsh3167.github.io/amr_project/?rev=07"}]});
-    base.push({id:"project-1794929938135-ccvxh",name:"카트레이싱 게임",category:"other",summary:"",notes:"",is_public:true,
-      links:[{type:"web",label:"게임",url:"https://hsh3167.github.io/blog/kart-racing/?utm_source=chatgpt.com"}]});
-    return base;
-  };
-  let publicItems=publicFallback();
-  let items=publicItems, selected = null, editing = null, filter = "all";
+  // Latest owner-approved GitHub-centered public catalog snapshot. Database remains authoritative online.
+  const publicFallback = () => GITHUB_PROJECTS().map(p => ({ ...p, notes: "", is_public: true, links: p.links.map(l => ({ ...l })) }));
+  let publicItems = publicFallback();
+  let items = publicItems, selected = null, editing = null, filter = "all";
   let cloud = null, ready = false, busy = false, cloudPromise = null, cloudMessage = "";
   let personalSites = null;
   const authObservers = new Set();
@@ -272,29 +421,115 @@
     catch(e) {cloudMessage="새로고침 실패: "+e.message;}
     finally {busy=false;refresh();}
   }
+  const isCategoryConstraintError = err => err?.code === "23514" || /23514|category_check|check constraint|입력 데이터 또는 기준일/i.test(String(err?.message || ""));
+  async function writeCloudProject(mode, record) {
+    try {
+      await (mode === "update" ? cloud.update(record) : cloud.create(record));
+      return { legacyFallback: false };
+    } catch (err) {
+      if (isCategoryConstraintError(err) && Object.hasOwn(LEGACY_CATEGORY_FALLBACK, record.category)) {
+        const mapped = { ...record, category: LEGACY_CATEGORY_FALLBACK[record.category] };
+        await (mode === "update" ? cloud.update(mapped) : cloud.create(mapped));
+        return { legacyFallback: true };
+      }
+      throw err;
+    }
+  }
+  function mergeCuratedLinks(curatedLinks, existingLinks) {
+    const merged = curatedLinks.map(l => ({ ...l }));
+    const seenUrls = new Set(merged.map(l => l.url));
+    for (const link of existingLinks || []) {
+      if (!link || !safe(link.url) || seenUrls.has(link.url)) continue;
+      if (["drive", "chatgpt", "other"].includes(link.type)) {
+        merged.push({ ...link });
+        seenUrls.add(link.url);
+      }
+    }
+    return merged.slice(0, 20);
+  }
+  async function syncGitHubProjects() {
+    if (!hasSession()) { promptLogin(); return; }
+    if (busy) return;
+    if (!window.confirm("GitHub 기준 13개 프로젝트를 Supabase에 추가·갱신하고 빈 샘플(리프팅 모듈·AMR 동역학 시뮬레이션)을 정리할까요?\n기존 작업 메모, Drive/ChatGPT 링크, 비공개 프로젝트는 그대로 유지됩니다.")) return;
+    busy = true;
+    cloudMessage = "GitHub 프로젝트 목록을 반영하는 중...";
+    refresh();
+    try {
+      const remote = (await cloud.list()).map(clean).filter(Boolean);
+      const remoteById = new Map(remote.map(p => [p.id, p]));
+      let added = 0, updated = 0, removed = 0, keptWithNotes = 0, legacyCategories = false;
+      for (const spec of GITHUB_PROJECTS()) {
+        const existing = remoteById.get(spec.id);
+        const record = clean({
+          id: spec.id,
+          name: spec.name,
+          category: spec.category,
+          summary: spec.summary,
+          notes: existing ? existing.notes : "",
+          is_public: existing ? existing.is_public : true,
+          links: mergeCuratedLinks(spec.links, existing?.links)
+        });
+        const res = await writeCloudProject(existing ? "update" : "create", record);
+        if (res.legacyFallback) legacyCategories = true;
+        if (existing) updated++; else added++;
+      }
+      for (const retiredId of RETIRED_IDS) {
+        const existing = remoteById.get(retiredId);
+        if (!existing) continue;
+        if (existing.notes && existing.notes.trim()) { keptWithNotes++; continue; }
+        await cloud.remove(retiredId);
+        removed++;
+      }
+      items = (await cloud.list()).map(clean).filter(Boolean);
+      await reloadPublic();
+      const summary = "GitHub 목록 반영 완료 (추가 " + added + " · 갱신 " + updated + (removed ? " · 정리 " + removed : "") + ")";
+      const extras = [];
+      if (keptWithNotes) extras.push("메모가 있는 기존 항목 " + keptWithNotes + "개는 유지했습니다.");
+      if (legacyCategories) extras.push("게임·가족/교육 분류를 쓰려면 Supabase에서 007_github_projects_sync.sql 실행 후 다시 눌러 주세요.");
+      cloudMessage = extras.length ? summary + " — " + extras.join(" ") : summary;
+    } catch (e) {
+      cloudMessage = "GitHub 목록 반영 실패: " + e.message;
+    } finally {
+      busy = false;
+      refresh();
+    }
+  }
   const byId = id => items.find(p => p.id === id);
   const jump = item => item.links.find(l => l.type === "simulation" || l.type === "web");
+  const repo = item => item.links.find(l => l.type === "github");
   function anchor(link, className, title) {
     return '<a class="'+className+'" href="'+el(link.url)+'" target="_blank" rel="noopener noreferrer">'+el(title || link.label)+' <span aria-hidden="true">↗</span></a>';
   }
   function card(item) {
-    const live = jump(item), category = CATEGORY_NAMES[item.category];
-    const icon = {robotics:"♧",mechanical:"⚙",simulation:"⌁",web:"▦",other:"✧"}[item.category];
-    return '<article class="lab-card"><div class="lab-card-top"><span class="lab-card-icon" aria-hidden="true">'+icon+'</span><span class="lab-kind">'+el(category)+'</span></div>'+
+    const live = jump(item), gh = repo(item), category = CATEGORY_NAMES[item.category] || CATEGORY_NAMES.other;
+    const icon = CATEGORY_ICONS[item.category] || CATEGORY_ICONS.other;
+    const liveLabel = live ? (live.type === "simulation" ? "시뮬레이션" : "웹페이지") : "";
+    const actions = '<button type="button" class="lab-secondary" data-project-action="detail" data-project-id="'+el(item.id)+'">상세보기</button>' +
+      (gh ? anchor(gh, "lab-github", "GitHub") : "") +
+      (live ? anchor(live, "lab-launch", liveLabel) : (gh ? "" : (hasSession() ? '<button type="button" class="lab-launch missing" data-project-action="edit" data-project-id="'+el(item.id)+'">+ 실행 링크 등록</button>' : '<span class="lab-kind">링크 준비 중</span>')));
+    return '<article class="lab-card" data-category="'+el(item.category)+'"><div class="lab-card-top"><span class="lab-card-icon" aria-hidden="true">'+icon+'</span><span class="lab-kind" data-category="'+el(item.category)+'">'+el(category)+'</span></div>'+
       '<div class="lab-card-copy"><h3>'+el(item.name)+'</h3><p>'+el(item.summary || "설명을 추가해 주세요.")+'</p></div>'+
-      '<div class="lab-card-footer"><button type="button" class="lab-secondary" data-project-action="detail" data-project-id="'+el(item.id)+'">상세보기</button>'+
-      (live ? anchor(live,"lab-launch","실행 / 웹페이지") : (hasSession()?'<button type="button" class="lab-launch missing" data-project-action="edit" data-project-id="'+el(item.id)+'">+ 실행 링크 등록</button>':'<span class="lab-kind">링크 준비 중</span>'))+
-      '</div></article>';
+      '<div class="lab-card-footer">'+actions+'</div></article>';
   }
   function render(search) {
     const q = String(search || "").trim().toLocaleLowerCase();
     const display = items.filter(p => (filter === "all" || p.category === filter) &&
-      (!q || [p.name,p.category,p.summary,p.notes,...p.links.map(l => l.label+" "+l.url)].join(" ").toLocaleLowerCase().includes(q)));
-    const chips = Object.entries({all:"전체",...CATEGORY_NAMES}).map(([key,name]) => '<button type="button" class="lab-chip'+(filter===key?" active":"")+'" data-project-action="filter" data-project-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+el(name)+'</button>').join("");
+      (!q || [p.name,p.category,CATEGORY_NAMES[p.category]||"",p.summary,p.notes,...p.links.map(l => l.label+" "+l.url)].join(" ").toLocaleLowerCase().includes(q)));
+    const counts = {};
+    for (const p of items) counts[p.category] = (counts[p.category] || 0) + 1;
+    const chipEntries = [["all", "전체", items.length]];
+    for (const [key, name] of Object.entries(CATEGORY_NAMES)) {
+      if (counts[key] || filter === key) chipEntries.push([key, name, counts[key] || 0]);
+    }
+    const chips = chipEntries.map(([key, name, count]) => '<button type="button" class="lab-chip'+(filter===key?" active":"")+'" data-project-action="filter" data-project-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+el(name)+' <span class="lab-chip-count">'+count+'</span></button>').join("");
     const signedIn=hasSession();
-    const authBar='<div class="lab-sync"><div><strong>'+ (signedIn ? "● 로그인됨 · 편집 가능" : "● 공개 프로젝트") + '</strong><p>'+ (signedIn ? "프로젝트 수정 및 메모는 본인 계정에 저장됩니다." : "공개 프로젝트는 로그인 없이 볼 수 있습니다. 추가·수정 및 개인 메모 확인은 로그인 후 가능합니다.") + '</p></div><div class="lab-sync-actions">'+
-      (signedIn ? '<button class="lab-secondary" type="button" data-project-action="refresh-cloud">동기화</button>' : '')+'</div></div>';
-    return '<div class="lab-board">'+authBar+'<div class="lab-intro"><div><span class="lab-overline">PERSONAL DEVELOPMENT LAB</span><h2>내가 만든 프로젝트를 한곳에.</h2><p>GitHub · Google Drive · ChatGPT · 웹 시뮬레이터를 프로젝트 단위로 관리합니다.</p></div><button type="button" class="lab-add" data-project-action="add">+ 프로젝트 추가</button></div>'+
+    const needsGitHubSync = signedIn && GITHUB_PROJECTS().some(spec => !items.some(p => p.id === spec.id));
+    const syncSubtitle = signedIn
+      ? (cloudMessage ? el(cloudMessage) : (needsGitHubSync ? "최신 GitHub 프로젝트 13개를 아직 DB에 반영하지 않았습니다. 오른쪽 버튼을 눌러 한 번에 동기화하세요." : "프로젝트 수정 및 메모는 본인 계정에 저장됩니다."))
+      : "공개 프로젝트는 로그인 없이 볼 수 있습니다. 추가·수정 및 개인 메모 확인은 로그인 후 가능합니다.";
+    const authBar='<div class="lab-sync"><div><strong>'+ (signedIn ? "● 로그인됨 · 편집 가능" : "● 공개 프로젝트") + '</strong><p>'+ syncSubtitle + '</p></div><div class="lab-sync-actions">'+
+      (signedIn ? '<button class="'+(needsGitHubSync?'lab-launch':'lab-secondary')+'" type="button" data-project-action="sync-github"'+(busy?' disabled':'')+'>GitHub 목록 반영</button><button class="lab-secondary" type="button" data-project-action="refresh-cloud"'+(busy?' disabled':'')+'>동기화</button>' : '')+'</div></div>';
+    return '<div class="lab-board">'+authBar+'<div class="lab-intro"><div><span class="lab-overline">PERSONAL DEVELOPMENT LAB</span><h2>내가 만든 프로젝트를 한곳에.</h2><p>GitHub 저장소를 중심으로 로봇·기구설계·웹/AI·게임·가족/교육 프로젝트를 한곳에서 관리합니다.</p></div><button type="button" class="lab-add" data-project-action="add">+ 프로젝트 추가</button></div>'+
       '<div class="lab-stats"><span><b>'+items.length+'</b> 전체 프로젝트</span><span><b>'+items.filter(p=>p.links.some(l=>l.type==="github")).length+'</b> GitHub 연결</span><span><b>'+items.filter(p=>jump(p)).length+'</b> 실행 링크</span></div>'+
       '<div class="lab-chips" aria-label="프로젝트 분류">'+chips+'</div>'+
       '<div class="lab-grid">'+(display.map(card).join("") || '<p class="lab-empty">일치하는 프로젝트가 없습니다. 검색어 또는 분류를 변경해 보세요.</p>')+'</div>'+
@@ -360,8 +595,9 @@
     const record=clean({id,name,category,summary:form.elements.summary.value,notes:form.elements.notes.value,links,is_public:form.elements.is_public.checked});
     busy=true; const button=form.querySelector('[type="submit"]');button.disabled=true;
     try {
-      await (editing ? cloud.update(record) : cloud.create(record));
+      const res = await writeCloudProject(editing ? "update" : "create", record);
       items = (await cloud.list()).map(clean).filter(Boolean);
+      if (res.legacyFallback) cloudMessage = "새 카테고리(게임·가족/교육)는 Supabase에서 007_github_projects_sync.sql 실행 후 적용됩니다. 기존 분류로 저장했습니다.";
       await reloadPublic();closeEdit();selected=id;refresh();detail(id);
     } catch(e) {form.querySelector("#lab-form-error").textContent="저장 실패: "+e.message;}
     finally {busy=false;button.disabled=false;refresh();}
@@ -376,6 +612,7 @@
     else if (action==="add") edit(null);
     else if (action==="close-auth") authDialog.close();
     else if (action==="refresh-cloud") void reloadCloud();
+    else if (action==="sync-github") void syncGitHubProjects();
     else if (action==="close-detail") detailDialog.close();
     else if (action==="close-edit") closeEdit();
     else if (action==="add-link") {const rows=editDialog.querySelector("#lab-link-rows");if(rows.children.length<20)rows.insertAdjacentHTML("beforeend",linkRow({type:"web"}));}
@@ -396,6 +633,8 @@
   window.ProjectHub={
     render,
     count:()=>items.length,
+    catalog:()=>GITHUB_PROJECTS(),
+    syncGitHub:syncGitHubProjects,
     add:()=>edit(null),
     exportData:()=>items.map(clean),
     importData:async raw=>{
@@ -416,7 +655,7 @@
           const original=raw.find(x=>x&&x.id===p.id);
           const existing=items.find(x=>x.id===p.id);
           if(existing && !Object.hasOwn(original||{},'is_public'))p.is_public=existing.is_public;
-          await (currentIds.has(p.id)?cloud.update(p):cloud.create(p));
+          await writeCloudProject(currentIds.has(p.id)?"update":"create", p);
         }
         items=(await cloud.list()).map(clean).filter(Boolean);
         await reloadPublic();

@@ -30,8 +30,18 @@ test('existing personal/work/project navigation, search and assets boundary', as
     assert.deepEqual([...d.querySelectorAll('.side-nav [data-tab]')].map(b => b.dataset.tab), ['personal', 'work', 'projects', 'assets', 'health']);
     d.querySelector('[data-tab="projects"]').click();
     assert.equal(d.querySelector('#grid-heading').textContent, '개인 프로젝트');
-    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 8);
+    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 13);
+    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card .lab-github').length, 13);
     assert.ok(d.querySelector('a[href="https://hsh3167.github.io/my-space-dashboard/"]'));
+    assert.ok(d.querySelector('a[href="https://github.com/hsh3167/SEOJUN_EDU"]'));
+    assert.ok(d.querySelector('a[href="https://seojun-edu.vercel.app/"]'));
+    assert.doesNotMatch(d.querySelector('#dashboard-grid').textContent, /리프팅 모듈|AMR 동역학 시뮬레이션/);
+    d.querySelector('[data-project-filter="game"]').click();
+    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 2);
+    d.querySelector('[data-project-filter="family"]').click();
+    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 2);
+    d.querySelector('[data-project-filter="all"]').click();
+    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 13);
     d.querySelector('[data-tab="assets"]').click();
     assert.equal(d.querySelector('#asset-workspace').hidden, false);
     assert.equal(d.querySelector('#breadcrumb-active').textContent, 'Assets');
@@ -64,7 +74,7 @@ test('personal websites section is removed; shortcut editing stays local and pro
     d.querySelector('#export-json').click();
     assert.equal(backup.app,'myspace');
     assert.equal(backup.links.workapps.length,4);
-    assert.equal(backup.projects.length,8);
+    assert.equal(backup.projects.length,13);
     assert.equal(Object.keys(backup.links).includes('assets'),false);
   } finally { dom.window.close(); }
 });

@@ -10,21 +10,31 @@
 .lab-stats span{background:#141c26;border:1px solid #2b3f52;padding:11px 15px;border-radius:12px;font-size:11px;color:#97aabe}
 .lab-stats b{font-size:18px;color:#8dc9ff;margin-right:7px}
 .lab-chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.lab-chip{border:1px solid #304256;border-radius:30px;background:#182330;color:#99b1c9;font-weight:600;font-size:11px;padding:9px 13px}
+.lab-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #304256;border-radius:30px;background:#182330;color:#99b1c9;font-weight:600;font-size:11px;padding:9px 13px}
+.lab-chip-count{font-size:10px;opacity:.8;background:#101924;padding:1px 6px;border-radius:999px}
 .lab-chip:hover,.lab-chip.active{background:#183e61;color:#dff1ff;border-color:#407eae}
+.lab-chip.active .lab-chip-count{background:#102940;color:#9ed1ff;opacity:1}
 .lab-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .lab-card{border:1px solid #30445b;border-radius:18px;background:linear-gradient(155deg,#192535,#121920 80%);padding:20px;min-height:230px;display:flex;flex-direction:column;gap:13px;transition:border-color .15s,transform .15s}
 .lab-card:hover{border-color:#5283b1;transform:translateY(-2px)}
 .lab-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .lab-card-icon{height:45px;width:45px;display:grid;place-items:center;background:#203c5a;border:1px solid #345c80;border-radius:13px;font-size:24px;color:#9bd0ff}
-.lab-kind{font-size:10px;letter-spacing:.3px;color:#8eafd1;background:#193046;padding:6px 9px;border-radius:7px}
+.lab-kind{font-size:10px;letter-spacing:.3px;color:#8eafd1;background:#193046;padding:6px 9px;border-radius:7px;font-weight:650}
+.lab-kind[data-category="robotics"]{color:#8fd9ff;background:#15344b}
+.lab-kind[data-category="mechanical"]{color:#b8d2ef;background:#1e3044}
+.lab-kind[data-category="web"]{color:#a5c8ff;background:#1a2d4c}
+.lab-kind[data-category="game"]{color:#d8b8ff;background:#2c2144}
+.lab-kind[data-category="family"]{color:#ffd699;background:#3a2c19}
 .lab-card-copy{flex:1}
 .lab-card h3{font-size:16px;letter-spacing:-.3px;color:#f0f7fe;margin:2px 0 10px}
 .lab-card p{font-size:12px;line-height:1.65;color:#9caec0;margin:0}
 .lab-card-footer{display:flex;align-items:stretch;flex-wrap:wrap;gap:8px;margin-top:auto}
-.lab-secondary,.lab-launch{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;text-decoration:none;border-radius:9px;min-height:37px;padding:9px 12px;font-size:11px;font-weight:700;line-height:1.4}
+.lab-secondary,.lab-github,.lab-launch{display:inline-flex;align-items:center;justify-content:center;gap:5px;text-align:center;text-decoration:none;border-radius:9px;min-height:37px;padding:9px 11px;font-size:11px;font-weight:700;line-height:1.4;white-space:nowrap}
 .lab-secondary{border:1px solid #3a5269;color:#bad5eb;background:#1a2b3b}
 .lab-secondary:hover{border-color:#6599c4;color:#e3f5ff;background:#253b51}
+.lab-secondary:disabled{opacity:.6;cursor:wait}
+.lab-github{border:1px solid #41556b;color:#dce8f5;background:#17212c}
+.lab-github:hover{border-color:#7ea7ce;color:#ffffff;background:#223244}
 .lab-launch{border:1px solid #398bce;background:#2268a2;color:#f5faff}
 .lab-launch:hover{border-color:#79c7ff;background:#2985cc}
 .lab-launch.missing{background:transparent;border:1px dashed #53718c;color:#9cbbd7}
