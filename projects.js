@@ -173,7 +173,7 @@
   // Mechanomancer public upload schedule. Update this list when the plan changes;
   // mark an item done:true after it is published.
   const UPLOAD_SCHEDULE = {
-    updated: "2026-12-29",
+    updated: "2026-12-30",
     channels: [
       {
         id: "instagram", label: "Instagram", handle: "@mechanomancer3d",
@@ -184,16 +184,17 @@
           { date: "2026-12-30", title: "RM10 레코드 플레이어" },
           { date: "2026-12-31", title: "HM05 발리스타 Short01" },
           { date: "2027-01-01", title: "HM04 검 Short01" },
-          { date: "2027-01-02", title: "공성추 Short" },
-          { date: "2027-01-03", title: "윈들러스 V5 Short02" },
-          { date: "2027-01-04", title: "트레뷰셋 V2 Short02" },
-          { date: "2027-01-05", title: "필름카메라 Shutter" },
-          { date: "2027-01-06", title: "성벽 V3 Short02" },
-          { date: "2027-01-07", title: "필름카메라 Loading" },
-          { date: "2027-01-08", title: "CD-ROM 3D" },
-          { date: "2027-01-09", title: "플로피디스크" },
-          { date: "2027-01-10", title: "아케이드" },
-          { date: "2027-01-11", title: "VHS" }
+          { date: "2027-01-02", title: "AMR 구동 방식 3가지" },
+          { date: "2027-01-03", title: "공성추 Short" },
+          { date: "2027-01-04", title: "윈들러스 V5 Short02" },
+          { date: "2027-01-05", title: "트레뷰셋 V2 Short02" },
+          { date: "2027-01-06", title: "필름카메라 Shutter" },
+          { date: "2027-01-07", title: "성벽 V3 Short02" },
+          { date: "2027-01-08", title: "필름카메라 Loading" },
+          { date: "2027-01-09", title: "CD-ROM 3D" },
+          { date: "2027-01-10", title: "플로피디스크" },
+          { date: "2027-01-11", title: "아케이드" },
+          { date: "2027-01-12", title: "VHS" }
         ]
       },
       {
@@ -206,7 +207,8 @@
           { date: "2026-12-30", title: "RM10 레코드 플레이어 쇼츠" },
           { date: "2026-12-31", title: "HM05 발리스타 쇼츠" },
           { date: "2027-01-01", title: "HM04 검 쇼츠" },
-          { date: "2027-01-02", title: "공성추 Short" },
+          { date: "2027-01-02", title: "AMR 구동 방식 3가지" },
+          { date: "2027-01-03", title: "공성추 Short" },
           { date: "2027-01-03", title: "공성추 Long" },
           { date: "2027-01-03", title: "윈들러스 V5 Short02" },
           { date: "2027-01-04", title: "성벽 V3 Short01" },
