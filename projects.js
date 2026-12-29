@@ -170,7 +170,70 @@
     }
   ];
   const defaults = () => GITHUB_PROJECTS().map(p => ({ ...p, links: p.links.map(l => ({ ...l })) }));
+  // Mechanomancer public upload schedule. Update this list when the plan changes;
+  // mark an item done:true after it is published.
+  const UPLOAD_SCHEDULE = {
+    updated: "2026-12-29",
+    channels: [
+      {
+        id: "instagram", label: "Instagram", handle: "@mechanomancer3d",
+        url: "https://www.instagram.com/mechanomancer3d/",
+        note: "쇼츠 매일 1개 · 아침 8시쯤",
+        items: [
+          { date: "2026-12-29", title: "성벽 V3 Short01", done: true },
+          { date: "2026-12-30", title: "RM10 레코드 플레이어" },
+          { date: "2026-12-31", title: "공성추 Short" },
+          { date: "2027-01-01", title: "윈들러스 V5 Short02" },
+          { date: "2027-01-02", title: "트레뷰셋 V2 Short02" },
+          { date: "2027-01-03", title: "필름카메라 Shutter" },
+          { date: "2027-01-04", title: "성벽 V3 Short02" },
+          { date: "2027-01-05", title: "필름카메라 Loading" },
+          { date: "2027-01-06", title: "CD-ROM 3D" },
+          { date: "2027-01-07", title: "플로피디스크" },
+          { date: "2027-01-08", title: "아케이드" },
+          { date: "2027-01-09", title: "VHS" }
+        ]
+      },
+      {
+        id: "youtube", label: "YouTube", handle: "@Mechanomancer3D",
+        url: "https://www.youtube.com/@Mechanomancer3D",
+        note: "신규 소재만 · 쇼츠 + 주말 롱폼",
+        items: [
+          { date: "2026-12-29", title: "성문 손잡이 쇼츠" },
+          { date: "2027-01-01", title: "성벽 V3 Short01" },
+          { date: "2027-01-03", title: "공성추 Long" },
+          { date: "2027-01-06", title: "윈들러스 V5 Short02" },
+          { date: "2027-01-08", title: "성벽 V3 Short02" },
+          { date: "2027-01-10", title: "성벽 V3 Long" },
+          { date: "2027-01-17", title: "VHS 로더 Long" }
+        ]
+      }
+    ]
+  };
   const el = value => String(value == null ? "" : value).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[c]);
+  function uploadScheduleHTML() {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(new Date());
+    const weekday = date => "일월화수목금토"[new Date(date + "T12:00:00+09:00").getDay()];
+    const shortDate = date => { const [, m, d] = date.split("-"); return Number(m) + "/" + Number(d) + " " + weekday(date); };
+    const channel = ch => {
+      const next = ch.items.find(item => !item.done && item.date >= today);
+      const rows = ch.items.map(item => {
+        const state = item.done ? "done" : item.date === today ? "today" : item === next ? "next" : item.date < today ? "past" : "";
+        const badge = item.done ? "완료" : item.date === today ? "오늘" : item === next ? "다음" : "";
+        return '<li class="lab-schedule-item' + (state ? " is-" + state : "") + '"><time datetime="' + el(item.date) + '">' + el(shortDate(item.date)) + '</time><span>' + el(item.title) + '</span>' +
+          (badge ? '<b>' + badge + '</b>' : "") + "</li>";
+      }).join("");
+      return '<article class="lab-schedule-channel" data-channel="' + el(ch.id) + '">' +
+        '<div class="lab-schedule-channel-top"><div><h3>' + el(ch.label) + '</h3><p>' + el(ch.note) + '</p></div>' +
+        '<a href="' + el(ch.url) + '" target="_blank" rel="noopener noreferrer">' + el(ch.handle) + ' <span aria-hidden="true">↗</span></a></div>' +
+        '<ol class="lab-schedule-list">' + rows + "</ol></article>";
+    };
+    return '<section class="lab-schedule" aria-label="Mechanomancer 업로드 일정">' +
+      '<div class="lab-schedule-head"><div><span class="lab-overline">MECHANOMANCER · UPLOAD SCHEDULE</span>' +
+      "<h2>인스타 · 유튜브 업로드 일정</h2><p>역사·레트로 기계 메커니즘 쇼츠와 롱폼 게시 계획입니다.</p></div>" +
+      '<span class="lab-schedule-updated">' + el(UPLOAD_SCHEDULE.updated) + " 업데이트</span></div>" +
+      '<div class="lab-schedule-grid">' + UPLOAD_SCHEDULE.channels.map(channel).join("") + "</div></section>";
+  }
   const safe = value => {
     try {
       const u = new URL(String(value).trim());
@@ -632,6 +695,7 @@
   authDialog.addEventListener("submit",event=>{if(event.target.id==="lab-login-form")void login(event);});
   window.ProjectHub={
     render,
+    scheduleHTML:uploadScheduleHTML,
     count:()=>items.length,
     catalog:()=>GITHUB_PROJECTS(),
     syncGitHub:syncGitHubProjects,

@@ -27,7 +27,7 @@ test('existing personal/work/project navigation, search and assets boundary', as
     d.querySelector('[data-tab="work"]').click();
     assert.equal(d.querySelector('#link-counter').textContent, '6 LINKS');
     assert.equal(d.querySelectorAll('#dashboard-grid .section-card').length, 3);
-    assert.deepEqual([...d.querySelectorAll('.side-nav [data-tab]')].map(b => b.dataset.tab), ['personal', 'work', 'projects', 'assets', 'health']);
+    assert.deepEqual([...d.querySelectorAll('.side-nav [data-tab]')].map(b => b.dataset.tab), ['personal', 'work', 'projects', 'mechanomancer', 'assets', 'health']);
     d.querySelector('[data-tab="projects"]').click();
     assert.equal(d.querySelector('#grid-heading').textContent, '개인 프로젝트');
     assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 13);
@@ -42,6 +42,12 @@ test('existing personal/work/project navigation, search and assets boundary', as
     assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 2);
     d.querySelector('[data-project-filter="all"]').click();
     assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 13);
+    d.querySelector('[data-tab="mechanomancer"]').click();
+    assert.equal(d.querySelector('#grid-heading').textContent, 'Hoon series 관리');
+    assert.match(d.querySelector('#dashboard-grid').textContent, /인스타 · 유튜브 업로드 일정/);
+    assert.match(d.querySelector('#dashboard-grid').textContent, /RM10 레코드 플레이어/);
+    assert.ok(d.querySelector('a[href="https://www.instagram.com/mechanomancer3d/"]'));
+    assert.ok(d.querySelector('a[href="https://www.youtube.com/@Mechanomancer3D"]'));
     d.querySelector('[data-tab="assets"]').click();
     assert.equal(d.querySelector('#asset-workspace').hidden, false);
     assert.equal(d.querySelector('#breadcrumb-active').textContent, 'Assets');
@@ -55,7 +61,9 @@ test('personal websites section is removed; shortcut editing stays local and pro
   try {
     assert.equal(d.querySelectorAll('#dashboard-grid .section-card.projects').length, 0);
     assert.doesNotMatch(d.querySelector('#dashboard-grid').textContent, /개인 제작 사이트/);
-    d.querySelector('#add-site-global').click();
+    assert.equal(d.querySelector('#add-site-global'), null);
+    assert.doesNotMatch(d.querySelector('.sidebar').textContent, /QUICK ACTIONS/);
+    d.querySelector('#hero-add').click();
     assert.equal(d.querySelector('#site-dialog').open,true);
     assert.equal(d.querySelector('#edit-category').value,'dev');
     assert.equal(d.querySelector('#lab-auth').open,false);
@@ -71,7 +79,7 @@ test('personal websites section is removed; shortcut editing stays local and pro
     dom.window.URL.createObjectURL=blob=>{backup=JSON.parse(blob.parts[0]);return 'blob:synthetic';};
     dom.window.URL.revokeObjectURL=()=>{};
     dom.window.HTMLAnchorElement.prototype.click=()=>{};
-    d.querySelector('#export-json').click();
+    d.querySelector('#export-json-settings').click();
     assert.equal(backup.app,'myspace');
     assert.equal(backup.links.workapps.length,4);
     assert.equal(backup.projects.length,13);

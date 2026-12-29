@@ -242,7 +242,7 @@ async def main():
         await page.locator('[data-tab="personal"]').click()
         assert await page.locator("#dashboard-grid .section-card.projects").count() == 0
         assert "개인 제작 사이트" not in await page.locator("#dashboard-grid").inner_text()
-        await page.locator("#add-site-global").click()
+        await page.locator("#hero-add").click()
         await expect(page.locator("#site-dialog")).to_be_visible()
         await expect(page.locator("#edit-category")).to_have_value("dev")
         await page.locator("#edit-name").fill("브라우저 도구")

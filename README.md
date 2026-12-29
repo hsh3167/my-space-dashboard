@@ -11,6 +11,7 @@
 - 일반 즐겨찾기 링크 추가·편집·삭제
 - 사이트/카테고리 실시간 검색 및 Ctrl+K 검색 바로가기
 - 개인 프로젝트: 승인된 공개 목록을 로그인 없이 조회, 본인 로그인 후 프로젝트 추가·수정·삭제·메모 확인
+- Hoon series 관리: Mechanomancer 인스타그램(@mechanomancer3d)·유튜브(@Mechanomancer3D) 공개 업로드 일정. 일정 데이터는 `projects.js`의 `UPLOAD_SCHEDULE`에서 수정
 - 개인 제작 사이트 섹션은 개인 프로젝트 탭과 중복되어 숨김 (기존 저장 자료는 삭제하지 않음)
 - 나머지 일반 링크: 브라우저의 `localStorage`에 변경 사항 저장
 - JSON으로 데이터 백업/복원

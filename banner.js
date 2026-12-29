@@ -23,7 +23,6 @@
     input.focus({ preventScroll: true });
     input.select();
   });
-  $('#hero-add')?.addEventListener('click', () => $('#add-site-global')?.click());
 
   // Status bar: clock + mirrored link/project counter
   const tick = () => setText('#sb-time', new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()) + ' KST');
