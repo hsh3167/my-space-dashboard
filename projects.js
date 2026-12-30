@@ -540,7 +540,7 @@
   async function syncGitHubProjects() {
     if (!hasSession()) { promptLogin(); return; }
     if (busy) return;
-    if (!window.confirm("GitHub 기준 13개 프로젝트를 Supabase에 추가·갱신하고 빈 샘플(리프팅 모듈·AMR 동역학 시뮬레이션)을 정리할까요?\n기존 작업 메모, Drive/ChatGPT 링크, 비공개 프로젝트는 그대로 유지됩니다.")) return;
+    if (!window.confirm("GitHub 기준 " + GITHUB_PROJECTS().length + "개 프로젝트를 Supabase에 추가·갱신하고 빈 샘플(리프팅 모듈·AMR 동역학 시뮬레이션)을 정리할까요?\n기존 작업 메모, Drive/ChatGPT 링크, 비공개 프로젝트는 그대로 유지됩니다.")) return;
     busy = true;
     cloudMessage = "GitHub 프로젝트 목록을 반영하는 중...";
     refresh();
@@ -613,9 +613,10 @@
     }
     const chips = chipEntries.map(([key, name, count]) => '<button type="button" class="lab-chip'+(filter===key?" active":"")+'" data-project-action="filter" data-project-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+el(name)+' <span class="lab-chip-count">'+count+'</span></button>').join("");
     const signedIn=hasSession();
-    const needsGitHubSync = signedIn && GITHUB_PROJECTS().some(spec => !items.some(p => p.id === spec.id));
+    const missingSpecs = signedIn ? GITHUB_PROJECTS().filter(spec => !items.some(p => p.id === spec.id)) : [];
+    const needsGitHubSync = missingSpecs.length > 0;
     const syncSubtitle = signedIn
-      ? (cloudMessage ? el(cloudMessage) : (needsGitHubSync ? "최신 GitHub 프로젝트 13개를 아직 DB에 반영하지 않았습니다. 오른쪽 버튼을 눌러 한 번에 동기화하세요." : "프로젝트 수정 및 메모는 본인 계정에 저장됩니다."))
+      ? (cloudMessage ? el(cloudMessage) : (needsGitHubSync ? "최신 GitHub 프로젝트 " + GITHUB_PROJECTS().length + "개 중 " + missingSpecs.length + "개가 아직 DB에 반영되지 않았습니다. 오른쪽 버튼을 눌러 한 번에 동기화하세요." : "프로젝트 수정 및 메모는 본인 계정에 저장됩니다."))
       : "공개 프로젝트는 로그인 없이 볼 수 있습니다. 추가·수정 및 개인 메모 확인은 로그인 후 가능합니다.";
     const authBar='<div class="lab-sync"><div><strong>'+ (signedIn ? "● 로그인됨 · 편집 가능" : "● 공개 프로젝트") + '</strong><p>'+ syncSubtitle + '</p></div><div class="lab-sync-actions">'+
       (signedIn ? '<button class="'+(needsGitHubSync?'lab-launch':'lab-secondary')+'" type="button" data-project-action="sync-github"'+(busy?' disabled':'')+'>GitHub 목록 반영</button><button class="lab-secondary" type="button" data-project-action="refresh-cloud"'+(busy?' disabled':'')+'>동기화</button>' : '')+'</div></div>';
