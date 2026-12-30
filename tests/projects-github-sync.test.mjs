@@ -66,3 +66,38 @@ test('AssetClient attaches PostgreSQL 23514 error code for legacy category const
     err => err.code === '23514'
   );
 });
+
+test('PostgreSQL migration 008 adds WebBook under family, exposes it publicly, and preserves custom notes/extra links on re-run', async () => {
+  const db = await database(['001_assets.sql', '003_project_hub.sql', '005_public_project_catalog.sql']);
+  try {
+    await db.exec(await readFile(new URL('../supabase/migrations/007_github_projects_sync.sql', import.meta.url), 'utf8'));
+    const mig008 = await readFile(new URL('../supabase/migrations/008_add_webbook_project.sql', import.meta.url), 'utf8');
+    await db.exec(mig008);
+
+    await asUser(db, '', 'anon');
+    const pub = (await db.query("select id, name, category, links from public.project_hub_public where id = 'webbook'")).rows;
+    assert.equal(pub.length, 1);
+    assert.equal(pub[0].category, 'family');
+    assert.ok(pub[0].links.some(l => l.url === 'https://hsh3167.github.io/webbook/'));
+    assert.ok(pub[0].links.some(l => l.url === 'https://github.com/hsh3167/webbook'));
+
+    // Owner adds a private note and a custom Drive link, then migration 008 is re-run.
+    await asUser(db, OWNER, 'authenticated');
+    await db.query(
+      `update public.project_hub_projects
+       set notes = '서준이 영어 독서 메모',
+           links = links || '[{"type":"drive","label":"참고 자료","url":"https://drive.google.com/drive/folders/webbook-ref"}]'::jsonb
+       where id = 'webbook'`
+    );
+    await db.exec('reset role;');
+    await db.exec(mig008);
+
+    await asUser(db, OWNER, 'authenticated');
+    const row = (await db.query("select notes, links from public.project_hub_projects where id = 'webbook'")).rows[0];
+    assert.equal(row.notes, '서준이 영어 독서 메모');
+    assert.ok(row.links.some(l => l.type === 'drive' && l.url === 'https://drive.google.com/drive/folders/webbook-ref'));
+    assert.ok(row.links.some(l => l.url === 'https://hsh3167.github.io/webbook/'));
+  } finally {
+    await db.close();
+  }
+});

@@ -30,18 +30,20 @@ test('existing personal/work/project navigation, search and assets boundary', as
     assert.deepEqual([...d.querySelectorAll('.side-nav [data-tab]')].map(b => b.dataset.tab), ['personal', 'work', 'projects', 'mechanomancer', 'assets', 'health']);
     d.querySelector('[data-tab="projects"]').click();
     assert.equal(d.querySelector('#grid-heading').textContent, '개인 프로젝트');
-    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 13);
-    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card .lab-github').length, 13);
+    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 14);
+    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card .lab-github').length, 14);
     assert.ok(d.querySelector('a[href="https://hsh3167.github.io/my-space-dashboard/"]'));
     assert.ok(d.querySelector('a[href="https://github.com/hsh3167/SEOJUN_EDU"]'));
     assert.ok(d.querySelector('a[href="https://seojun-edu.vercel.app/"]'));
+    assert.ok(d.querySelector('a[href="https://github.com/hsh3167/webbook"]'));
+    assert.ok(d.querySelector('a[href="https://hsh3167.github.io/webbook/"]'));
     assert.doesNotMatch(d.querySelector('#dashboard-grid').textContent, /리프팅 모듈|AMR 동역학 시뮬레이션/);
     d.querySelector('[data-project-filter="game"]').click();
     assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 2);
     d.querySelector('[data-project-filter="family"]').click();
-    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 2);
+    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 3);
     d.querySelector('[data-project-filter="all"]').click();
-    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 13);
+    assert.equal(d.querySelectorAll('#dashboard-grid .lab-card').length, 14);
     d.querySelector('[data-tab="mechanomancer"]').click();
     assert.equal(d.querySelector('#grid-heading').textContent, 'Hoon series 관리');
     assert.match(d.querySelector('#dashboard-grid').textContent, /인스타 · 유튜브 업로드 일정/);
@@ -82,7 +84,7 @@ test('personal websites section is removed; shortcut editing stays local and pro
     d.querySelector('#export-json-settings').click();
     assert.equal(backup.app,'myspace');
     assert.equal(backup.links.workapps.length,4);
-    assert.equal(backup.projects.length,13);
+    assert.equal(backup.projects.length,14);
     assert.equal(Object.keys(backup.links).includes('assets'),false);
   } finally { dom.window.close(); }
 });
