@@ -158,17 +158,6 @@
       ]
     },
     {
-      id: "webbook",
-      name: "WebBook (우리 아이 영어 그림책 도서관)",
-      category: "family",
-      summary: "초등 저학년을 위한 영어 그림책 50권(최신 현대 그림책 20권 + 세계 명작 30권) · 원어민 여성 음성·단어 사전·갤럭시탭 & TV 맞춤 웹앱",
-      notes: "",
-      links: [
-        { type: "web", label: "그림책 도서관 열기", url: "https://hsh3167.github.io/webbook/" },
-        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/webbook" }
-      ]
-    },
-    {
       id: "hanseojun",
       name: "서준이의 세계 · SEOJUN WORLD",
       category: "family",
@@ -184,7 +173,7 @@
   // Mechanomancer public upload schedule. Update this list when the plan changes;
   // mark an item done:true after it is published.
   const UPLOAD_SCHEDULE = {
-    updated: "2026-12-30",
+    updated: "2026-12-31",
     channels: [
       {
         id: "instagram", label: "Instagram", handle: "@mechanomancer3d",
@@ -205,7 +194,10 @@
           { date: "2027-01-09", title: "CD-ROM 3D" },
           { date: "2027-01-10", title: "플로피디스크" },
           { date: "2027-01-11", title: "아케이드" },
-          { date: "2027-01-12", title: "VHS" }
+          { date: "2027-01-12", title: "VHS" },
+          { date: "2027-01-13", title: "EM01 스프링 코일러 Short01" },
+          { date: "2027-01-14", title: "EM01 스프링 코일러 Short02" },
+          { date: "2027-01-15", title: "EM01 스프링 코일러 Short03 Barrel" }
         ]
       },
       {
@@ -232,7 +224,12 @@
           { date: "2027-01-10", title: "플로피디스크" },
           { date: "2027-01-11", title: "아케이드" },
           { date: "2027-01-12", title: "VHS" },
-          { date: "2027-01-17", title: "VHS 로더 Long" }
+          { date: "2027-01-13", title: "EM01 스프링 코일러 Short01" },
+          { date: "2027-01-14", title: "EM01 스프링 코일러 Short02" },
+          { date: "2027-01-15", title: "EM01 스프링 코일러 Short03 Barrel" },
+          { date: "2027-01-17", title: "VHS 로더 Long" },
+          { date: "2027-01-24", title: "EM01 스프링 코일러 Long" },
+          { date: "2027-01-31", title: "RB AMR E-Stop Long" }
         ]
       }
     ]
@@ -540,7 +537,7 @@
   async function syncGitHubProjects() {
     if (!hasSession()) { promptLogin(); return; }
     if (busy) return;
-    if (!window.confirm("GitHub 기준 " + GITHUB_PROJECTS().length + "개 프로젝트를 Supabase에 추가·갱신하고 빈 샘플(리프팅 모듈·AMR 동역학 시뮬레이션)을 정리할까요?\n기존 작업 메모, Drive/ChatGPT 링크, 비공개 프로젝트는 그대로 유지됩니다.")) return;
+    if (!window.confirm("GitHub 기준 13개 프로젝트를 Supabase에 추가·갱신하고 빈 샘플(리프팅 모듈·AMR 동역학 시뮬레이션)을 정리할까요?\n기존 작업 메모, Drive/ChatGPT 링크, 비공개 프로젝트는 그대로 유지됩니다.")) return;
     busy = true;
     cloudMessage = "GitHub 프로젝트 목록을 반영하는 중...";
     refresh();
@@ -613,10 +610,9 @@
     }
     const chips = chipEntries.map(([key, name, count]) => '<button type="button" class="lab-chip'+(filter===key?" active":"")+'" data-project-action="filter" data-project-filter="'+key+'" aria-pressed="'+(filter===key)+'">'+el(name)+' <span class="lab-chip-count">'+count+'</span></button>').join("");
     const signedIn=hasSession();
-    const missingSpecs = signedIn ? GITHUB_PROJECTS().filter(spec => !items.some(p => p.id === spec.id)) : [];
-    const needsGitHubSync = missingSpecs.length > 0;
+    const needsGitHubSync = signedIn && GITHUB_PROJECTS().some(spec => !items.some(p => p.id === spec.id));
     const syncSubtitle = signedIn
-      ? (cloudMessage ? el(cloudMessage) : (needsGitHubSync ? "최신 GitHub 프로젝트 " + GITHUB_PROJECTS().length + "개 중 " + missingSpecs.length + "개가 아직 DB에 반영되지 않았습니다. 오른쪽 버튼을 눌러 한 번에 동기화하세요." : "프로젝트 수정 및 메모는 본인 계정에 저장됩니다."))
+      ? (cloudMessage ? el(cloudMessage) : (needsGitHubSync ? "최신 GitHub 프로젝트 13개를 아직 DB에 반영하지 않았습니다. 오른쪽 버튼을 눌러 한 번에 동기화하세요." : "프로젝트 수정 및 메모는 본인 계정에 저장됩니다."))
       : "공개 프로젝트는 로그인 없이 볼 수 있습니다. 추가·수정 및 개인 메모 확인은 로그인 후 가능합니다.";
     const authBar='<div class="lab-sync"><div><strong>'+ (signedIn ? "● 로그인됨 · 편집 가능" : "● 공개 프로젝트") + '</strong><p>'+ syncSubtitle + '</p></div><div class="lab-sync-actions">'+
       (signedIn ? '<button class="'+(needsGitHubSync?'lab-launch':'lab-secondary')+'" type="button" data-project-action="sync-github"'+(busy?' disabled':'')+'>GitHub 목록 반영</button><button class="lab-secondary" type="button" data-project-action="refresh-cloud"'+(busy?' disabled':'')+'>동기화</button>' : '')+'</div></div>';
