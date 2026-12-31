@@ -6,7 +6,8 @@ import defaultConfig from '../assets/public-config.mjs';
 import { validateConfig } from '../assets/client.mjs';
 
 // An explicit allowlist prevents tests, SQL, dependencies or local financial files from entering the Pages artifact.
-export const SITE_FILES = ['index.html', 'app.js', 'banner.js', 'styles.css', 'banner.css', 'projects.css', 'projects.js', 'favicon.svg', '.nojekyll', 'THIRD_PARTY_NOTICES.md',
+export const SITE_FILES = ['index.html', 'app.js', 'banner.js', 'pwa.js', 'sw.js', 'manifest.webmanifest', 'styles.css', 'banner.css', 'projects.css', 'projects.js', 'favicon.svg', '.nojekyll', 'THIRD_PARTY_NOTICES.md',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192-maskable.png', 'icons/icon-512-maskable.png',
   'assets/bookmark-cloud.mjs', 'assets/bookmark-sync.mjs', 'assets/workspace.mjs', 'assets/sample.mjs', 'assets/model.mjs', 'assets/dashboard.mjs',
   'assets/client.mjs', 'assets/project-cloud.mjs', 'assets/import-core.mjs', 'assets/import-ui.mjs', 'assets/xlsx-worker.mjs',
   'assets/password.html', 'assets/password.css', 'assets/password.mjs',
@@ -27,11 +28,20 @@ export async function bustCache(destination) {
   const html = await readFile(page, 'utf8');
   const refs = [...new Set([...html.matchAll(/(?:href|src)="([^":?#]+\.(?:css|js|mjs))"/g)].map((m) => m[1]))];
   let out = html;
+  const swDigest = createHash('sha256');
   for (const ref of refs) {
-    const hash = createHash('sha256').update(await readFile(resolve(destination, ref))).digest('hex').slice(0, 10);
+    const content = await readFile(resolve(destination, ref));
+    const hash = createHash('sha256').update(content).digest('hex').slice(0, 10);
+    swDigest.update(ref).update(':').update(hash).update('\n');
     out = out.replaceAll(`="${ref}"`, `="${ref}?v=${hash}"`);
   }
   await writeFile(page, out);
+  const swPath = resolve(destination, 'sw.js');
+  const swSrc = await readFile(swPath, 'utf8');
+  const manifest = await readFile(resolve(destination, 'manifest.webmanifest'));
+  swDigest.update(out).update(manifest);
+  const swVersion = swDigest.digest('hex').slice(0, 10);
+  await writeFile(swPath, swSrc.replace("const CACHE_NAME = 'myspace-shell-dev';", `const CACHE_NAME = 'myspace-shell-${swVersion}';`));
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const config = { url: process.env.SUPABASE_URL || defaultConfig.url, publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || defaultConfig.publishableKey };

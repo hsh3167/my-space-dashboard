@@ -2,11 +2,17 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08090a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="My Space">
   <meta name="description" content="My Space — 로보틱스 기구설계 엔지니어의 개인 작업 공간 대시보드">
   <title>My Space — Personal Dashboard</title>
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap">
@@ -21,12 +27,12 @@
       <div class="brand"><span class="brand-mark"><span class="brand-orb"></span></span><span class="brand-type">my<span>space</span><small>PERSONAL DASHBOARD</small></span></div>
       <div class="side-group-label">WORKSPACES</div>
       <nav class="side-nav" aria-label="작업 공간">
-        <button class="nav-item active" data-tab="personal" type="button"><span class="nav-icon" data-icon="home"></span><span>개인용</span><span class="nav-shortcut">01</span></button>
-        <button class="nav-item" data-tab="work" type="button"><span class="nav-icon" data-icon="briefcase"></span><span>업무용</span><span class="nav-shortcut">02</span></button>
-        <button class="nav-item" data-tab="projects" type="button"><span class="nav-icon" data-icon="layers"></span><span>개인 프로젝트</span><span class="nav-shortcut">03</span></button>
-        <button class="nav-item" data-tab="mechanomancer" type="button"><span class="nav-icon" data-icon="play"></span><span>Hoon series 관리</span><span class="nav-shortcut">04</span></button>
-        <button class="nav-item" data-tab="assets" type="button"><span class="nav-icon" data-icon="wallet"></span><span>자산관리</span><span class="nav-shortcut">05</span></button>
-        <button class="nav-item" data-tab="health" type="button"><span class="nav-icon" data-icon="heart"></span><span>건강관리</span><span class="nav-shortcut">06</span></button>
+        <button class="nav-item active" data-tab="personal" type="button"><span class="nav-icon" data-icon="home"></span><span class="nav-label">개인용</span><span class="nav-label-short" aria-hidden="true">개인</span><span class="nav-shortcut">01</span></button>
+        <button class="nav-item" data-tab="work" type="button"><span class="nav-icon" data-icon="briefcase"></span><span class="nav-label">업무용</span><span class="nav-label-short" aria-hidden="true">업무</span><span class="nav-shortcut">02</span></button>
+        <button class="nav-item" data-tab="projects" type="button"><span class="nav-icon" data-icon="layers"></span><span class="nav-label">개인 프로젝트</span><span class="nav-label-short" aria-hidden="true">프로젝트</span><span class="nav-shortcut">03</span></button>
+        <button class="nav-item" data-tab="mechanomancer" type="button"><span class="nav-icon" data-icon="play"></span><span class="nav-label">Hoon series 관리</span><span class="nav-label-short" aria-hidden="true">시리즈</span><span class="nav-shortcut">04</span></button>
+        <button class="nav-item" data-tab="assets" type="button"><span class="nav-icon" data-icon="wallet"></span><span class="nav-label">자산관리</span><span class="nav-label-short" aria-hidden="true">자산</span><span class="nav-shortcut">05</span></button>
+        <button class="nav-item" data-tab="health" type="button"><span class="nav-icon" data-icon="heart"></span><span class="nav-label">건강관리</span><span class="nav-label-short" aria-hidden="true">건강</span><span class="nav-shortcut">06</span></button>
       </nav>
       <div class="side-bottom">
         <div class="sidebar-note"><span class="note-spark">⚙</span><div><strong>Design. Build. Move.</strong><p>오늘 그린 선 하나가<br>내일 움직이는 로봇이 됩니다.</p></div></div>
@@ -36,8 +42,8 @@
 
     <div class="workspace">
       <header class="topbar">
-        <div class="breadcrumbs"><span>Workspace</span><span class="slash">/</span><strong id="breadcrumb-active">Personal</strong></div>
-        <div class="topbar-right"><span class="today" id="header-date"></span><span class="divider-v"></span><span class="clock" id="live-clock">--:--</span><div class="header-account"><span id="header-auth-status" class="header-auth-status" hidden></span><button id="header-auth-button" class="header-auth-button" type="button" aria-label="본인 계정 로그인">로그인</button></div><button class="header-icon" id="open-settings" type="button" aria-label="설정" title="설정"><span data-icon="settings"></span></button></div>
+        <div class="topbar-left"><span class="mobile-brand" aria-hidden="true"><span class="brand-mark"><span class="brand-orb"></span></span><strong>my<span>space</span></strong></span><div class="breadcrumbs"><span>Workspace</span><span class="slash">/</span><strong id="breadcrumb-active">Personal</strong></div></div>
+        <div class="topbar-right"><span class="today" id="header-date"></span><span class="divider-v"></span><span class="clock" id="live-clock">--:--</span><button id="install-app-btn" class="header-install-button" type="button" aria-label="스마트폰 앱으로 설치" hidden><span data-icon="download"></span><span>앱 설치</span></button><div class="header-account"><span id="header-auth-status" class="header-auth-status" hidden></span><button id="header-auth-button" class="header-auth-button" type="button" aria-label="본인 계정 로그인">로그인</button></div><button class="header-icon" id="open-settings" type="button" aria-label="설정" title="설정"><span data-icon="settings"></span></button></div>
       </header>
       <main class="content">
         <section class="hero" aria-label="소개 및 검색">
@@ -203,12 +209,14 @@
   </div>
 
   <dialog id="site-dialog" class="editor-dialog" aria-labelledby="dialog-title"><form id="site-form" method="dialog"><div class="dialog-top"><div><span class="dialog-eyebrow">CUSTOMIZE YOUR SPACE</span><h2 id="dialog-title">링크 추가</h2></div><button class="icon-close" id="close-dialog" type="button" aria-label="닫기">×</button></div><label for="edit-name">사이트 이름</label><input id="edit-name" name="name" placeholder="예: My Portfolio" maxlength="45" required><label for="edit-url">사이트 주소 (https://)</label><input id="edit-url" name="url" type="text" inputmode="url" placeholder="https://example.com"><label for="edit-category">카테고리</label><select id="edit-category" name="category"></select><p class="helper-text" id="form-note">주소가 비어 있으면 빈 슬롯으로 저장됩니다.</p><div class="dialog-actions"><button class="danger-button hidden" type="button" id="delete-site">삭제</button><div class="action-spacer"></div><button type="button" class="ghost-button" id="cancel-dialog">취소</button><button type="submit" class="primary-button">저장하기</button></div></form></dialog>
-  <dialog id="settings-dialog" class="editor-dialog" aria-labelledby="settings-title"><div class="dialog-top"><div><span class="dialog-eyebrow">PREFERENCES</span><h2 id="settings-title">대시보드 설정</h2></div><button class="icon-close" id="close-settings" type="button" aria-label="닫기">×</button></div><p class="settings-copy">개인 프로젝트 탭의 공개 프로젝트는 로그인 없이 볼 수 있습니다. 로그인하면 프로젝트를 편집하고 개인 메모·자산관리를 이용할 수 있습니다. 건강관리는 별도의 Google Drive 연결만으로 이용 가능합니다. 일반 즐겨찾기와 자주 쓰는 링크 기록은 로그인하면 클라우드에 동기화되고, 로그아웃 상태에서는 현재 브라우저에 저장됩니다.</p><div class="setting-item"><div><strong>사이트 아이콘 표시</strong><small>공개 사이트의 아이콘을 Google 아이콘 서비스에서 불러옵니다. 회사 시스템·내부 주소는 전송하지 않습니다.</small></div><label class="switch"><input type="checkbox" id="toggle-favicons"><span></span><b class="sr-only">사이트 아이콘 표시</b></label></div><div class="setting-item"><div><strong>자주 쓰는 링크 기록</strong><small>링크별 사용 횟수를 지웁니다. 링크 자체는 유지됩니다.</small></div><button class="ghost-button" id="clear-usage" type="button">기록 지우기</button></div><div class="setting-item"><div><strong>데이터 백업</strong><small>현재 사이트 목록을 JSON으로 저장합니다.</small></div><button class="ghost-button" id="export-json-settings" type="button">내보내기</button><button class="ghost-button" id="import-json-trigger" type="button">백업 불러오기</button></div><div class="setting-item"><div><strong>기본값으로 초기화</strong><small>추가·수정한 링크가 모두 초기 상태로 돌아갑니다. 로그인 중이면 클라우드 사본도 함께 초기화됩니다.</small></div><button class="danger-outline-button" id="reset-data" type="button">초기화</button></div></dialog>
+  <dialog id="settings-dialog" class="editor-dialog" aria-labelledby="settings-title"><div class="dialog-top"><div><span class="dialog-eyebrow">PREFERENCES</span><h2 id="settings-title">대시보드 설정</h2></div><button class="icon-close" id="close-settings" type="button" aria-label="닫기">×</button></div><p class="settings-copy">개인 프로젝트 탭의 공개 프로젝트는 로그인 없이 볼 수 있습니다. 로그인하면 프로젝트를 편집하고 개인 메모·자산관리를 이용할 수 있습니다. 건강관리는 별도의 Google Drive 연결만으로 이용 가능합니다. 일반 즐겨찾기와 자주 쓰는 링크 기록은 로그인하면 클라우드에 동기화되고, 로그아웃 상태에서는 현재 브라우저에 저장됩니다.</p><div class="setting-item"><div><strong>스마트폰 앱으로 설치</strong><small id="install-app-desc">갤럭시 S23(Chrome / 삼성 인터넷)에서 홈 화면 앱으로 설치할 수 있습니다.</small></div><button class="primary-button" id="install-app-settings" type="button">설치 방법</button></div><div class="setting-item"><div><strong>사이트 아이콘 표시</strong><small>공개 사이트의 아이콘을 Google 아이콘 서비스에서 불러옵니다. 회사 시스템·내부 주소는 전송하지 않습니다.</small></div><label class="switch"><input type="checkbox" id="toggle-favicons"><span></span><b class="sr-only">사이트 아이콘 표시</b></label></div><div class="setting-item"><div><strong>자주 쓰는 링크 기록</strong><small>링크별 사용 횟수를 지웁니다. 링크 자체는 유지됩니다.</small></div><button class="ghost-button" id="clear-usage" type="button">기록 지우기</button></div><div class="setting-item"><div><strong>데이터 백업</strong><small>현재 사이트 목록을 JSON으로 저장합니다.</small></div><div class="setting-actions"><button class="ghost-button" id="export-json-settings" type="button">내보내기</button><button class="ghost-button" id="import-json-trigger" type="button">백업 불러오기</button></div></div><div class="setting-item"><div><strong>기본값으로 초기화</strong><small>추가·수정한 링크가 모두 초기 상태로 돌아갑니다. 로그인 중이면 클라우드 사본도 함께 초기화됩니다.</small></div><button class="danger-outline-button" id="reset-data" type="button">초기화</button></div></dialog>
+  <dialog id="install-guide-dialog" class="editor-dialog install-guide-dialog" aria-labelledby="install-guide-title"><div class="dialog-top"><div><span class="dialog-eyebrow">GALAXY S23 · ANDROID APP</span><h2 id="install-guide-title">스마트폰 앱으로 설치</h2></div><button class="icon-close" id="close-install-guide" type="button" aria-label="닫기">×</button></div><p class="settings-copy">My Space는 <strong>PWA(웹앱)</strong>로 구성되어 갤럭시 S23 홈 화면에 일반 앱처럼 설치하고, 주소창 없는 전체화면으로 실행할 수 있습니다. GitHub에 업데이트하면 폰 앱도 자동 갱신됩니다.</p><div class="install-steps"><div class="install-step"><strong>1. Chrome 브라우저 (권장)</strong><ol><li>스마트폰 Chrome에서 아래 주소로 접속합니다.</li><li>우측 상단 <b>⋮ 메뉴</b> → <b>홈 화면에 추가</b>(또는 <b>앱 설치</b>)를 누릅니다.</li><li><b>설치</b>를 선택하면 앱 서랍과 홈 화면에 My Space 아이콘이 생성됩니다.</li></ol></div><div class="install-step"><strong>2. 삼성 인터넷 브라우저</strong><ol><li>삼성 인터넷에서 접속 후 주소창 우측의 <b>↓ 설치 아이콘</b>을 누릅니다.</li><li>아이콘이 보이지 않으면 하단 <b>≡ 메뉴</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b>을 선택하세요.</li></ol></div></div><div class="install-url-box"><code id="install-guide-url">https://hsh3167.github.io/my-space-dashboard/</code><button type="button" class="ghost-button" id="copy-app-url">주소 복사</button></div><div class="dialog-actions"><div class="action-spacer"></div><button type="button" class="primary-button" id="done-install-guide">확인</button></div></dialog>
   <input id="import-file" type="file" accept="application/json,.json" hidden>
   <div id="toast" role="status" aria-live="polite" class="toast" hidden></div>
   <script src="projects.js" defer></script>
   <script src="app.js" defer></script>
   <script src="banner.js" defer></script>
+  <script src="pwa.js" defer></script>
   <script type="module" src="assets/bookmark-sync.mjs"></script>
   <script type="module" src="assets/workspace.mjs"></script>
   <script type="module" src="health/health-workspace.mjs"></script>

@@ -151,6 +151,7 @@
   .hero-statusbar{gap:12px;padding:0 14px}.sb-time{display:none}
   .c-tr,.c-br{display:none}
 }
+@media(max-width:420px){.hero-statusbar{gap:7px;padding:0 10px;font-size:9.5px}.sb-tcp{gap:5px}}
 @media(prefers-reduced-motion:reduce){.hero .hero-status{animation:none}}
 
 /* ==========================================================================
