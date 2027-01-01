@@ -124,6 +124,17 @@
       ]
     },
     {
+      id: "ai-fitness",
+      name: "Formfit (AI 운동 자세 분석)",
+      category: "web",
+      summary: "TensorFlow.js MoveNet 기반으로 32종 운동 영상의 반복 횟수·관절 각도·근육 지도·운동역학을 브라우저에서 분석하는 웹앱",
+      notes: "",
+      links: [
+        { type: "web", label: "운동 자세 분석 열기", url: "https://hsh3167.github.io/AI-FITNESS/" },
+        { type: "github", label: "GitHub 저장소", url: "https://github.com/hsh3167/AI-FITNESS" }
+      ]
+    },
+    {
       id: "project-1797431739294-sjeh7",
       name: "APEX FORMULA · MONZA 2026",
       category: "game",

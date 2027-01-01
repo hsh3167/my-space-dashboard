@@ -101,3 +101,39 @@ test('PostgreSQL migration 008 adds WebBook under family, exposes it publicly, a
     await db.close();
   }
 });
+
+test('PostgreSQL migration 009 adds Formfit (AI-FITNESS) under web, exposes it publicly, and preserves custom notes/extra links on re-run', async () => {
+  const db = await database(['001_assets.sql', '003_project_hub.sql', '005_public_project_catalog.sql']);
+  try {
+    await db.exec(await readFile(new URL('../supabase/migrations/007_github_projects_sync.sql', import.meta.url), 'utf8'));
+    await db.exec(await readFile(new URL('../supabase/migrations/008_add_webbook_project.sql', import.meta.url), 'utf8'));
+    const mig009 = await readFile(new URL('../supabase/migrations/009_add_ai_fitness_project.sql', import.meta.url), 'utf8');
+    await db.exec(mig009);
+
+    await asUser(db, '', 'anon');
+    const pub = (await db.query("select id, name, category, links from public.project_hub_public where id = 'ai-fitness'")).rows;
+    assert.equal(pub.length, 1);
+    assert.equal(pub[0].category, 'web');
+    assert.ok(pub[0].links.some(l => l.url === 'https://hsh3167.github.io/AI-FITNESS/'));
+    assert.ok(pub[0].links.some(l => l.url === 'https://github.com/hsh3167/AI-FITNESS'));
+
+    // Owner adds a private note and a custom Drive link, then migration 009 is re-run.
+    await asUser(db, OWNER, 'authenticated');
+    await db.query(
+      `update public.project_hub_projects
+       set notes = '스쿼트 각도 튜닝 메모',
+           links = links || '[{"type":"drive","label":"운동 영상 샘플","url":"https://drive.google.com/drive/folders/ai-fitness-ref"}]'::jsonb
+       where id = 'ai-fitness'`
+    );
+    await db.exec('reset role;');
+    await db.exec(mig009);
+
+    await asUser(db, OWNER, 'authenticated');
+    const row = (await db.query("select notes, links from public.project_hub_projects where id = 'ai-fitness'")).rows[0];
+    assert.equal(row.notes, '스쿼트 각도 튜닝 메모');
+    assert.ok(row.links.some(l => l.type === 'drive' && l.url === 'https://drive.google.com/drive/folders/ai-fitness-ref'));
+    assert.ok(row.links.some(l => l.url === 'https://hsh3167.github.io/AI-FITNESS/'));
+  } finally {
+    await db.close();
+  }
+});
