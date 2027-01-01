@@ -121,7 +121,9 @@ export function mountWorkspace(root, { config = defaultConfig, storage = globalT
     }
   });
   const onWorkspace = event => {
-    active = event.detail.tab === 'assets'; revision++; data = null; busy = false;
+    const nextActive = event.detail.tab === 'assets';
+    if (nextActive === active) return;
+    active = nextActive; revision++; data = null; busy = false;
     if (!active) { message = ''; render(); }
     else {
       if (sharedAuth?.signedIn()) mode = 'private';
