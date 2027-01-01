@@ -184,7 +184,7 @@
   // Mechanomancer public upload schedule. Update this list when the plan changes;
   // mark an item done:true after it is published.
   const UPLOAD_SCHEDULE = {
-    updated: "2026-12-31",
+    updated: "2027-01-01",
     channels: [
       {
         id: "instagram", label: "Instagram", handle: "@mechanomancer3d",
@@ -208,7 +208,8 @@
           { date: "2027-01-12", title: "VHS" },
           { date: "2027-01-13", title: "EM01 스프링 코일러 Short01" },
           { date: "2027-01-14", title: "EM01 스프링 코일러 Short02" },
-          { date: "2027-01-15", title: "EM01 스프링 코일러 Short03 Barrel" }
+          { date: "2027-01-15", title: "EM01 스프링 코일러 Short03 Barrel" },
+          { date: "2027-01-16", title: "RM11 오르골 Short01" }
         ]
       },
       {
@@ -238,6 +239,7 @@
           { date: "2027-01-13", title: "EM01 스프링 코일러 Short01" },
           { date: "2027-01-14", title: "EM01 스프링 코일러 Short02" },
           { date: "2027-01-15", title: "EM01 스프링 코일러 Short03 Barrel" },
+          { date: "2027-01-16", title: "RM11 오르골 Short01" },
           { date: "2027-01-17", title: "VHS 로더 Long" },
           { date: "2027-01-24", title: "EM01 스프링 코일러 Long" },
           { date: "2027-01-31", title: "RB AMR E-Stop Long" }
