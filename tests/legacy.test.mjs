@@ -21,7 +21,7 @@ test('existing personal/work/project navigation, search and assets boundary', as
     assert.ok(d.querySelector('a[href="https://bird.naver.com"]'));
     assert.ok(d.querySelector('a[href="https://www.instagram.com"]'));
     assert.ok(d.querySelector('a[href="https://www.threads.com"]'));
-    assert.equal(d.querySelectorAll('#dashboard-grid .section-card').length, 7);
+    assert.equal(d.querySelectorAll('#dashboard-grid .section-card').length, 6);
     const search = d.querySelector('#site-search'); search.value = 'ChatGPT'; search.dispatchEvent(new Event('input'));
     assert.equal(d.querySelectorAll('#dashboard-grid .site-link').length, 1);
     d.querySelector('[data-tab="work"]').click();

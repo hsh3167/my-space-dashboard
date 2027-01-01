@@ -259,7 +259,7 @@ async def main():
         await page.route("**/assets/firebase-sdk.mjs*", sdk_route)
         await page.goto(BASE, wait_until="domcontentloaded")
         await expect(page.locator("#link-counter")).to_have_text("20 LINKS")
-        await expect(page.locator("#dashboard-grid .section-card")).to_have_count(7)
+        await expect(page.locator("#dashboard-grid .section-card")).to_have_count(6)
         await page.locator("#site-search").fill("ChatGPT")
         await expect(page.locator("#dashboard-grid .site-link")).to_have_count(1)
         await page.locator("#clear-search").click()

@@ -278,7 +278,7 @@
     };
     return '<section class="lab-schedule" aria-label="Mechanomancer 업로드 일정">' +
       '<div class="lab-schedule-head"><div><span class="lab-overline">MECHANOMANCER · UPLOAD SCHEDULE</span>' +
-      "<h2>인스타 · 유튜브 업로드 일정</h2><p>역사·레트로 기계 메커니즘 쇼츠와 롱폼 게시 계획입니다.</p></div>" +
+      "<h2>인스타 · 유튜브 업로드 일정</h2></div>" +
       '<span class="lab-schedule-updated">' + el(UPLOAD_SCHEDULE.updated) + " 업데이트</span></div>" +
       '<div class="lab-schedule-grid">' + UPLOAD_SCHEDULE.channels.map(channel).join("") + "</div></section>";
   }
@@ -661,11 +661,10 @@
       : "공개 프로젝트는 로그인 없이 볼 수 있습니다. 추가·수정 및 개인 메모 확인은 로그인 후 가능합니다.";
     const authBar='<div class="lab-sync"><div><strong>'+ (signedIn ? "● 로그인됨 · 편집 가능" : "● 공개 프로젝트") + '</strong><p>'+ syncSubtitle + '</p></div><div class="lab-sync-actions">'+
       (signedIn ? '<button class="'+(needsGitHubSync?'lab-launch':'lab-secondary')+'" type="button" data-project-action="sync-github"'+(busy?' disabled':'')+'>GitHub 목록 반영</button><button class="lab-secondary" type="button" data-project-action="refresh-cloud"'+(busy?' disabled':'')+'>동기화</button>' : '')+'</div></div>';
-    return '<div class="lab-board">'+authBar+'<div class="lab-intro"><div><span class="lab-overline">PERSONAL DEVELOPMENT LAB</span><h2>내가 만든 프로젝트를 한곳에.</h2><p>GitHub 저장소를 중심으로 로봇·기구설계·웹/AI·게임·가족/교육 프로젝트를 한곳에서 관리합니다.</p></div><button type="button" class="lab-add" data-project-action="add">+ 프로젝트 추가</button></div>'+
+    return '<div class="lab-board">'+authBar+'<div class="lab-intro"><div><span class="lab-overline">PERSONAL DEVELOPMENT LAB</span><h2>내가 만든 프로젝트를 한곳에.</h2></div><button type="button" class="lab-add" data-project-action="add">+ 프로젝트 추가</button></div>'+
       '<div class="lab-stats"><span><b>'+items.length+'</b> 전체 프로젝트</span><span><b>'+items.filter(p=>p.links.some(l=>l.type==="github")).length+'</b> GitHub 연결</span><span><b>'+items.filter(p=>jump(p)).length+'</b> 실행 링크</span></div>'+
       '<div class="lab-chips" aria-label="프로젝트 분류">'+chips+'</div>'+
-      '<div class="lab-grid">'+(display.map(card).join("") || '<p class="lab-empty">일치하는 프로젝트가 없습니다. 검색어 또는 분류를 변경해 보세요.</p>')+'</div>'+
-      '<p class="lab-privacy">공개 프로젝트의 이름·설명·HTTPS 링크는 누구나 볼 수 있습니다. 작업 메모와 자산은 본인 계정에 보호됩니다. 로그인 세션과 비밀번호는 브라우저에 저장되지 않습니다.</p></div>';
+      '<div class="lab-grid">'+(display.map(card).join("") || '<p class="lab-empty">일치하는 프로젝트가 없습니다. 검색어 또는 분류를 변경해 보세요.</p>')+'</div></div>';
   }
   const detailDialog = document.createElement("dialog"); detailDialog.id = "lab-detail"; detailDialog.className = "lab-dialog";
   const editDialog = document.createElement("dialog"); editDialog.id = "lab-editor"; editDialog.className = "lab-dialog";

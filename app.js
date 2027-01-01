@@ -36,17 +36,17 @@ function icon(name) {return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
 function esc(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 function site(id,name,url,initial,color,bg){return {id,name,url,initial,color,bg};}
 const CATEGORY_META = {
- office:{label:'AI 사무실 링크',sub:'AI 사무실에서 사용할 도구와 프로젝트',icon:'sparkles',accent:'purple'},
- portal:{label:'포털 사이트',sub:'빠른 검색과 웹 탐색',icon:'globe',accent:'blue'},
- ai:{label:'AI 도구',sub:'나의 AI 어시스턴트',icon:'sparkles',accent:'purple'},
- dev:{label:'개발 도구',sub:'Build, ship and scale',icon:'code',accent:'teal'},
- projects:{label:'개인 제작 사이트',sub:'나만의 프로젝트 바로가기',icon:'layers',accent:'purple'},
- social:{label:'소셜 & 커뮤니케이션',sub:'연결하고 소통하기',icon:'users',accent:'rose'},
- media:{label:'미디어',sub:'좋아하는 콘텐츠 즐기기',icon:'play',accent:'amber'},
- storage:{label:'클라우드 저장소',sub:'언제 어디서든 파일에 접근',icon:'cloud',accent:'blue'},
- workapps:{label:'업무 핵심 도구',sub:'메신저, 일정, 메일과 문서',icon:'briefcase',accent:'purple'},
- workparts:{label:'부품 구매 사이트',sub:'부품 검색 및 가공품 견적',icon:'grid',accent:'teal'},
- worksystems:{label:'회사 시스템 사이트',sub:'필요한 사내 시스템을 직접 등록하세요',icon:'layers',accent:'blue'}
+ office:{label:'AI 사무실 링크',icon:'sparkles',accent:'purple'},
+ portal:{label:'포털 사이트',icon:'globe',accent:'blue'},
+ ai:{label:'AI 도구',icon:'sparkles',accent:'purple'},
+ dev:{label:'개발 도구',icon:'code',accent:'teal'},
+ projects:{label:'개인 제작 사이트',icon:'layers',accent:'purple'},
+ social:{label:'소셜 & 커뮤니케이션',icon:'users',accent:'rose'},
+ media:{label:'미디어',icon:'play',accent:'amber'},
+ storage:{label:'클라우드 저장소',icon:'cloud',accent:'blue'},
+ workapps:{label:'업무 핵심 도구',icon:'briefcase',accent:'purple'},
+ workparts:{label:'부품 구매 사이트',icon:'grid',accent:'teal'},
+ worksystems:{label:'회사 시스템 사이트',icon:'layers',accent:'blue'}
 };
 const PERSONAL_IDS=['portal','ai','dev','social','media','storage'];
 const WORK_IDS=['workapps','workparts','worksystems'];
@@ -78,8 +78,8 @@ function publicHost(url){try{const h=new URL(url).hostname.toLowerCase();if(!h.i
 function iconLogo(item,category){const c=/^#[0-9a-f]{6}$/i.test(item.color)?item.color:'#c1c5e1',b=/^#[0-9a-f]{6}$/i.test(item.bg)?item.bg:'#2e3042';const host=category!=='worksystems'&&faviconsOn()&&isSafeUrl(item.url)?publicHost(item.url):'';const fav=host?`<img class="site-fav" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&amp;sz=64" alt="" width="20" height="20" decoding="async" referrerpolicy="no-referrer">`:'';return `<span class="site-logo${host?' has-fav':''}" style="--logo-bg:${b};--logo-fg:${c}">${fav}<span class="site-initial">${esc(item.initial||item.name[0]||'↗')}</span></span>`;}
 function siteRow(item,category){const url=isSafeUrl(item.url)?item.url:'';return `<div class="site-row"><a class="site-link" href="${esc(url||'#')}" ${url?'target="_blank" rel="noopener noreferrer"':'data-empty="true"'} data-id="${esc(item.id)}" data-cat="${category}" title="${esc(item.name)}">${iconLogo(item,category)}<span class="site-labels"><strong>${esc(item.name)}</strong><small>${esc(domain(item.url))}</small></span></a><span class="external">${icon('external')}</span><button class="site-edit" title="수정" aria-label="${esc(item.name)} 수정" data-action="edit" data-id="${esc(item.id)}" data-cat="${category}">···</button></div>`;}
 function itemsFor(category){if(category==='projects'&&window.ProjectHub?.signedIn()){const remote=window.ProjectHub.personalSites();if(Array.isArray(remote))return remote;}return data[category]||[];}
-function filteredItems(category){const list=itemsFor(category);if(!query)return list;const m=CATEGORY_META[category];if((m.label+' '+m.sub).toLocaleLowerCase().includes(query))return list;return list.filter(x=>(x.name+' '+x.url).toLocaleLowerCase().includes(query));}
-function cardHeader(category,count){let m=CATEGORY_META[category];return `<div class="card-heading"><span class="section-icon ${m.accent}">${icon(m.icon)}</span><span class="card-title"><h3>${esc(m.label)}</h3><p>${esc(m.sub)}</p></span><button class="section-add" type="button" data-action="add" data-cat="${category}" aria-label="${esc(m.label)} 링크 추가" title="링크 추가">+</button></div>`;}
+function filteredItems(category){const list=itemsFor(category);if(!query)return list;const m=CATEGORY_META[category];if(m.label.toLocaleLowerCase().includes(query))return list;return list.filter(x=>(x.name+' '+x.url).toLocaleLowerCase().includes(query));}
+function cardHeader(category,count){let m=CATEGORY_META[category];return `<div class="card-heading"><span class="section-icon ${m.accent}">${icon(m.icon)}</span><span class="card-title"><h3>${esc(m.label)}</h3></span><button class="section-add" type="button" data-action="add" data-cat="${category}" aria-label="${esc(m.label)} 링크 추가" title="링크 추가">+</button></div>`;}
 function projectItem(item){const url=isSafeUrl(item.url)?item.url:null;if(!url)return `<button type="button" class="project-slot" data-action="edit" data-id="${esc(item.id)}" data-cat="projects" title="클릭해서 사이트 등록"><span class="project-icon">+</span><strong>${esc(item.name)}</strong><small>사이트 등록</small></button>`;return `<div class="project-slot filled" style="position:relative"><a href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;flex-direction:column;gap:9px;max-width:100%" title="${esc(item.name)} 열기"><span class="project-icon">↗</span><strong>${esc(item.name)}</strong><small>사이트 열기</small></a><button type="button" data-action="edit" data-id="${esc(item.id)}" data-cat="projects" style="position:absolute;right:3px;top:3px;border:0;background:transparent;color:#a9a9bc" aria-label="${esc(item.name)} 수정">···</button></div>`;}
 function card(category){let items=filteredItems(category);if(query && items.length===0)return '';
 const type=category==='projects'?' projects':'';
@@ -99,12 +99,12 @@ function renderFrequent(){const box=$('#frequent');if(!box)return;const show=['p
  const head=`<div class="frequent-head"><span class="frequent-title">${icon('flame')}자주 쓰는 링크</span>${list.length?'<button type="button" class="frequent-clear" data-freq="clear">기록 지우기</button>':''}</div>`;
  box.innerHTML=head+(list.length?`<div class="frequent-list">${list.map(({item,cat})=>`<a class="freq-chip" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" data-id="${esc(item.id)}" title="${esc(item.name)} · ${usage[item.id].n}회">${iconLogo(item,cat)}<span>${esc(item.name)}</span><small>${usage[item.id].n}</small></a>`).join('')}</div>`:'<p class="frequent-empty">링크를 열면 사용 횟수 순으로 이곳에 자동으로 모입니다.</p>');}
 let previousSiteLogin=false;
-function render(){document.body.dataset.view=currentTab;renderFrequent();const signed=window.ProjectHub?.signedIn()===true;if(previousSiteLogin&&!signed)data.projects=defaults().projects;previousSiteLogin=signed;const isAssets=currentTab==='assets',isHealth=currentTab==='health';document.body.classList.toggle('asset-active',isAssets);document.body.classList.toggle('health-active',isHealth);$('#asset-workspace').hidden=!isAssets;$('#health-workspace').hidden=!isHealth;window.dispatchEvent(new CustomEvent('myspace:workspace',{detail:{tab:currentTab}}));if(isAssets||isHealth){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===currentTab);b.setAttribute('aria-pressed',String(b.dataset.tab===currentTab));});$('#breadcrumb-active').textContent=isHealth?'Health':'Assets';return;}const isWork=currentTab==='work',isProjects=currentTab==='projects',isMechanomancer=currentTab==='mechanomancer';document.querySelector('.hero').hidden=isWork;document.querySelector('.bear-banner').hidden=!isWork;document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===currentTab);b.setAttribute('aria-pressed',String(b.dataset.tab===currentTab));});$('#breadcrumb-active').textContent=isWork?'Work':'Personal';$('#hero-view').textContent=isWork?'WORK':'PERSONAL';$('#hero-title').innerHTML=isWork?'오늘의 업무를, <em>더 간결하게.</em>':'설계하고, 만들고,<br><em>움직이게.</em>';$('#hero-subtitle').innerHTML=isWork?'Slack부터 일정과 파일까지.<br class="desktop-break"> 업무에 필요한 도구에 바로 접근하세요.':'로봇의 구조를 설계하고, 코드로 움직임을 더하는<br class="desktop-break"> 기구설계 엔지니어의 작업 공간.';$('#grid-heading').textContent=isWork?'업무용 워크스페이스':'즐겨찾기 라이브러리';$('#grid-subheading').textContent=isWork?'핵심 도구, 부품 구매, 회사 시스템을 한 곳에서 관리하세요.':'필요한 도구를 카테고리별로 정리했습니다.';
+function render(){document.body.dataset.view=currentTab;renderFrequent();const signed=window.ProjectHub?.signedIn()===true;if(previousSiteLogin&&!signed)data.projects=defaults().projects;previousSiteLogin=signed;const isAssets=currentTab==='assets',isHealth=currentTab==='health';document.body.classList.toggle('asset-active',isAssets);document.body.classList.toggle('health-active',isHealth);$('#asset-workspace').hidden=!isAssets;$('#health-workspace').hidden=!isHealth;window.dispatchEvent(new CustomEvent('myspace:workspace',{detail:{tab:currentTab}}));if(isAssets||isHealth){document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===currentTab);b.setAttribute('aria-pressed',String(b.dataset.tab===currentTab));});$('#breadcrumb-active').textContent=isHealth?'Health':'Assets';return;}const isWork=currentTab==='work',isProjects=currentTab==='projects',isMechanomancer=currentTab==='mechanomancer';document.querySelector('.hero').hidden=isWork;document.querySelector('.bear-banner').hidden=!isWork;document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===currentTab);b.setAttribute('aria-pressed',String(b.dataset.tab===currentTab));});$('#breadcrumb-active').textContent=isWork?'Work':'Personal';$('#hero-view').textContent=isWork?'WORK':'PERSONAL';$('#hero-title').innerHTML=isWork?'오늘의 업무를, <em>더 간결하게.</em>':'설계하고, 만들고,<br><em>움직이게.</em>';$('#hero-subtitle').innerHTML=isWork?'Slack부터 일정과 파일까지.<br class="desktop-break"> 업무에 필요한 도구에 바로 접근하세요.':'로봇의 구조를 설계하고, 코드로 움직임을 더하는<br class="desktop-break"> 기구설계 엔지니어의 작업 공간.';$('#grid-heading').textContent=isWork?'업무용 워크스페이스':'즐겨찾기 라이브러리';
 if(isMechanomancer){
   $('#breadcrumb-active').textContent='Hoon Series';$('#hero-view').textContent='HOON SERIES';
   $('#hero-title').innerHTML='기계의 원리를,<br><em>매일 한 편씩.</em>';
   $('#hero-subtitle').textContent='인스타그램 쇼츠와 유튜브 롱폼 업로드 일정을 한곳에서 확인하세요.';
-  $('#grid-heading').textContent='Hoon series 관리';$('#grid-subheading').textContent='Mechanomancer 인스타그램·유튜브 채널 운영 일정입니다.';
+  $('#grid-heading').textContent='Hoon series 관리';
   $('#link-counter').textContent='2 CHANNELS';
   $('#dashboard-grid').classList.remove('work-grid');
   $('#dashboard-grid').innerHTML='<div class="lab-board">'+window.ProjectHub.scheduleHTML()+'</div>';
@@ -115,7 +115,7 @@ if(isProjects){
   $('#breadcrumb-active').textContent='Project Lab';$('#hero-view').textContent='PROJECT LAB';
   $('#hero-title').innerHTML='설계부터 코드까지,<br><em>프로젝트 랩.</em>';
   $('#hero-subtitle').textContent='설계, 시뮬레이션, 웹 개발을 프로젝트별로 관리하고 바로 실행하세요.';
-  $('#grid-heading').textContent='개인 프로젝트';$('#grid-subheading').textContent='프로젝트를 클릭하면 관련 자료와 실행 링크를 확인할 수 있습니다.';
+  $('#grid-heading').textContent='개인 프로젝트';
   $('#link-counter').textContent=window.ProjectHub.count()+' PROJECTS';
   $('#dashboard-grid').classList.remove('work-grid');
   $('#dashboard-grid').innerHTML=window.ProjectHub.render(query);
@@ -124,7 +124,6 @@ if(isProjects){
 }
 const categories=isWork?WORK_IDS:PERSONAL_IDS;let allItems=categories.flatMap(cat=>itemsFor(cat)),activeItems=allItems.filter(x=>isSafeUrl(x.url));$('#link-counter').textContent=`${activeItems.length} LINKS`;
 let html=categories.map(card).join('');
-if(!query&&!isWork)html+=`<section class="section-card nudge"><div class="nudge-icon">✧</div><h3>당신만의 공간으로<br>채워 보세요.</h3><p>사이트를 추가하거나 원하는 이름과<br>주소로 변경할 수 있습니다.</p><button type="button" data-action="add" data-cat="dev">개인 링크 추가하기 →</button></section>`;
 $('#dashboard-grid').classList.toggle('work-grid',isWork);$('#dashboard-grid').innerHTML=html||`<div class="empty-search"><h3>검색 결과가 없습니다.</h3><p>다른 검색어를 입력하거나 검색어를 지워보세요.</p></div>`;
 $('#clear-search').classList.toggle('hidden',!query);}
 function switchTab(tab){if(!['personal','work','projects','mechanomancer','assets','health'].includes(tab))return;currentTab=tab;query='';$('#site-search').value='';render();window.scrollTo({top:0,behavior:'smooth'});}
