@@ -25,11 +25,23 @@ test('CSV preview never saves without explicit confirmation and never displays r
     assert.ok(!JSON.stringify(payload).includes('PRIVATE-METADATA'));
   } finally { uploader.destroy(); dom.window.close(); }
 });
-test('client sends only whitelisted JSON fields, never raw File or account metadata', async () => {
-  let sent;
-  const client = new AssetClient({ url: 'https://synthetic.supabase.co', publishableKey: 'sb_publishable_synthetic_key' }, async (url, options) => { sent = JSON.parse(options.body); return new Response('{}'); });
-  client.state = 'authorized'; client.session = { accessToken: 'synthetic', expiresAt: Date.now() + 10000 };
+test('client writes only whitelisted fields to Firestore, never raw File or account metadata', async () => {
+  const { createMockFirebase, TEST_FIREBASE_CONFIG, OWNER_USER } = await import('./firebase-mock.mjs');
+  const mock = createMockFirebase({
+    initialData: {
+      asset_accounts: {
+        [accountId]: { ownerId: OWNER_USER.uid, label: '합성 일반', kind: 'brokerage', balance: 0, debt: 0, valuation_date: '', created_at: '2020-01-01T00:00:00Z', updated_at: '2020-01-01T00:00:00Z' }
+      }
+    }
+  });
+  const client = new AssetClient(TEST_FIREBASE_CONFIG, mock.sdk);
+  await client.login();
   await client.importHoldings({ accountId, asOf: '2020-01-01', cash: 0, filename: 'discard-me.csv', positions: [{ name: '합성', symbol: '', quantity: 1, market_value: 2, cost_basis: 1, account_number: 'discard-me', customer: 'discard-me' }] });
-  assert.deepEqual(Object.keys(sent).sort(), ['p_account_id','p_as_of','p_cash','p_positions']); assert.ok(!JSON.stringify(sent).includes('discard-me'));
+  const holdings = Object.values(mock.collectionData('asset_holdings'));
+  const imports = Object.values(mock.collectionData('asset_imports'));
+  assert.equal(holdings.length, 1);
+  assert.equal(imports.length, 1);
+  assert.deepEqual(Object.keys(holdings[0]).sort(), ['account_id', 'cost_basis', 'market_value', 'name', 'ownerId', 'quantity', 'symbol', 'updated_at']);
+  assert.ok(!JSON.stringify({ holdings, imports }).includes('discard-me'));
   client.lock();
 });

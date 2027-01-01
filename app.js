@@ -54,7 +54,7 @@ function defaults(){return {
  office:[],
  portal:[site('naver','네이버','https://www.naver.com','N','#4cdb96','#203d34'),site('google','Google','https://www.google.com','G','#8ebeff','#263752')],
  ai:[site('chatgpt','ChatGPT','https://chatgpt.com','✳','#75dbc4','#1b3d3a'),site('claude','Claude','https://claude.ai','✺','#dda587','#402e2b'),site('gemini','Gemini','https://gemini.google.com','✦','#b6a5ff','#302949'),site('muse','Muse','https://muse.ai','M','#8cc8ff','#24354d'),site('naver-bird','네이버 버드','https://bird.naver.com','B','#4cdb96','#203d34')],
- dev:[site('github','GitHub','https://github.com','⌘','#eaedfa','#303541'),site('supabase','Supabase','https://supabase.com/dashboard','S','#69dca1','#1f4138'),site('vercel','Vercel','https://vercel.com/dashboard','▲','#f2f2f7','#303542')],
+ dev:[site('github','GitHub','https://github.com','⌘','#eaedfa','#303541'),site('firebase','Firebase','https://console.firebase.google.com/','F','#ffca28','#3f2d14'),site('vercel','Vercel','https://vercel.com/dashboard','▲','#f2f2f7','#303542')],
  projects:Array.from({length:5},(_,i)=>site(`slot-${i+1}`,`사이트 ${String(i+1).padStart(2,'0')}`,'','+','#a7a6cb','#252b3a')),
  social:[site('gmail-personal','Gmail','https://mail.google.com','M','#e78a8a','#442b37'),site('linkedin','LinkedIn','https://www.linkedin.com','in','#7db9ef','#233a50'),site('navercafe','네이버 카페','https://cafe.naver.com','C','#75daa7','#234133'),site('instagram','Instagram','https://www.instagram.com','IG','#f090b8','#47283b'),site('threads','Threads','https://www.threads.com','@','#e6e8f2','#2d303c')],
  media:[site('netflix','Netflix','https://www.netflix.com','N','#f17580','#48252e'),site('coupang','쿠팡플레이','https://www.coupangplay.com','C','#90a8ef','#293451'),site('youtube','YouTube','https://www.youtube.com','▶','#f38d89','#4b2c34')],
@@ -85,7 +85,7 @@ function card(category){let items=filteredItems(category);if(query && items.leng
 const type=category==='projects'?' projects':'';
 let body=category==='projects'?`<div class="projects-list">${items.map(projectItem).join('')}</div>`:`<div class="site-list">${items.map(x=>siteRow(x,category)).join('')}</div>`;
 if(!query && WORK_IDS.includes(category) && items.length===0)body=`<div class="work-empty"><p>아직 등록된 사이트가 없습니다.</p><button type="button" data-action="add" data-cat="${category}">+ 사이트 추가하기</button></div>`;
-const sync=category==='projects' ? '<div class="sites-sync"><span>'+ (window.ProjectHub?.signedIn() ? '● Supabase에 저장됨 · 다른 PC와 동기화' : '○ 우측 상단 로그인 후 기기 간 동기화')+'</span>'+(window.ProjectHub?.signedIn()?'<button type="button" data-action="sync-refresh">동기화</button>':'')+'</div>' : '';
+const sync=category==='projects' ? '<div class="sites-sync"><span>'+ (window.ProjectHub?.signedIn() ? '● Firebase에 저장됨 · 다른 PC와 동기화' : '○ 우측 상단 로그인 후 기기 간 동기화')+'</span>'+(window.ProjectHub?.signedIn()?'<button type="button" data-action="sync-refresh">동기화</button>':'')+'</div>' : '';
 return `<section class="section-card${type}${WORK_IDS.includes(category)?' work-category':''}">${cardHeader(category,items.length)}${sync}${body}</section>`;}
 let usage=loadUsage();
 function loadUsage(){try{const raw=JSON.parse(localStorage.getItem(USAGE_KEY));return cleanUsage(raw);}catch{return {};}}
@@ -128,7 +128,7 @@ if(!query&&!isWork)html+=`<section class="section-card nudge"><div class="nudge-
 $('#dashboard-grid').classList.toggle('work-grid',isWork);$('#dashboard-grid').innerHTML=html||`<div class="empty-search"><h3>검색 결과가 없습니다.</h3><p>다른 검색어를 입력하거나 검색어를 지워보세요.</p></div>`;
 $('#clear-search').classList.toggle('hidden',!query);}
 function switchTab(tab){if(!['personal','work','projects','mechanomancer','assets','health'].includes(tab))return;currentTab=tab;query='';$('#site-search').value='';render();window.scrollTo({top:0,behavior:'smooth'});}
-function openEdit(category,id){if(!CATEGORY_META[category])return;if(category==='projects'&&!window.ProjectHub?.signedIn()){notify('개인 제작 사이트는 Supabase 로그인 후 저장할 수 있습니다.');window.ProjectHub.openLogin();return;}editing={category,id};const item=itemsFor(category).find(i=>i.id===id);$('#dialog-title').textContent=item?'링크 편집':'새 링크 추가';$('#edit-name').value=item?.name||'';$('#edit-url').value=item?.url||'';$('#edit-category').innerHTML=(currentTab==='work'?WORK_IDS:PERSONAL_IDS).map(k=>`<option value="${k}" ${k===category?'selected':''}>${CATEGORY_META[k].label}</option>`).join('');$('#delete-site').classList.toggle('hidden',!item);$('#site-dialog').showModal();$('#edit-name').focus();}
+function openEdit(category,id){if(!CATEGORY_META[category])return;if(category==='projects'&&!window.ProjectHub?.signedIn()){notify('개인 제작 사이트는 Firebase 로그인 후 저장할 수 있습니다.');window.ProjectHub.openLogin();return;}editing={category,id};const item=itemsFor(category).find(i=>i.id===id);$('#dialog-title').textContent=item?'링크 편집':'새 링크 추가';$('#edit-name').value=item?.name||'';$('#edit-url').value=item?.url||'';$('#edit-category').innerHTML=(currentTab==='work'?WORK_IDS:PERSONAL_IDS).map(k=>`<option value="${k}" ${k===category?'selected':''}>${CATEGORY_META[k].label}</option>`).join('');$('#delete-site').classList.toggle('hidden',!item);$('#site-dialog').showModal();$('#edit-name').focus();}
 function closeEdit(){$('#site-dialog').close();editing=null;}
 function notify(message){const toast=$('#toast');toast.textContent=message;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,3400);}
 let siteSaving=false;
@@ -182,7 +182,7 @@ async function importData(file){
    if(synced)data.projects=defaults().projects;
    if(!save())throw Error('브라우저 저장소에 기록할 수 없습니다.');
    if(Array.isArray(doc.projects))await window.ProjectHub.importData(doc.projects);
-   render();notify(synced?'백업과 클라우드 링크를 복원했습니다.':'백업을 가져왔습니다. 개인 제작 사이트는 Supabase 로그인 후 동기화됩니다.');
+   render();notify(synced?'백업과 클라우드 링크를 복원했습니다.':'백업을 가져왔습니다. 개인 제작 사이트는 Firebase 로그인 후 동기화됩니다.');
  }catch(e){notify('가져오기 실패: '+e.message);}
  finally{$('#import-file').value='';}
 }
@@ -202,7 +202,7 @@ $('#dashboard-grid').addEventListener('click',e=>{const btn=e.target.closest('[d
 $('#site-form').addEventListener('submit',submitEdit);$('#close-dialog').addEventListener('click',closeEdit);$('#cancel-dialog').addEventListener('click',closeEdit);$('#delete-site').addEventListener('click',deleteEdit);
 $('#hero-add').addEventListener('click',()=>{if(currentTab==='projects')window.ProjectHub.add();else if(currentTab==='mechanomancer')notify('Hoon series 일정은 계획표 기준으로 업데이트됩니다.');else openEdit(currentTab==='work'?'workapps':'dev',null);});
 $('#export-json-settings').addEventListener('click',exportData);$('#import-json-trigger').addEventListener('click',()=>$('#import-file').click());$('#import-file').addEventListener('change',e=>importData(e.target.files[0]));
-$('#open-settings').addEventListener('click',()=>$('#settings-dialog').showModal());$('#close-settings').addEventListener('click',()=>$('#settings-dialog').close());$('#reset-data').addEventListener('click',async()=>{if(!confirm('일반 즐겨찾기 링크를 초기화합니다. Supabase의 개인 프로젝트는 유지됩니다. 계속할까요?'))return;try{data=defaults();if(!save())return;window.ProjectHub.reset();render();$('#settings-dialog').close();notify('기본 링크가 복원되었습니다.');}catch(err){notify('초기화 실패: '+err.message);}});
+$('#open-settings').addEventListener('click',()=>$('#settings-dialog').showModal());$('#close-settings').addEventListener('click',()=>$('#settings-dialog').close());$('#reset-data').addEventListener('click',async()=>{if(!confirm('일반 즐겨찾기 링크를 초기화합니다. Firebase의 개인 프로젝트는 유지됩니다. 계속할까요?'))return;try{data=defaults();if(!save())return;window.ProjectHub.reset();render();$('#settings-dialog').close();notify('기본 링크가 복원되었습니다.');}catch(err){notify('초기화 실패: '+err.message);}});
 document.addEventListener('keydown',e=>{if(!['assets','health'].includes(currentTab)&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#site-search').focus();$('#site-search').select();}if(e.key==='Escape'&&!$('#site-dialog').open&&!$('#settings-dialog').open&&query){query='';$('#site-search').value='';render();}});
 }
 

@@ -1,0 +1,288 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - asset_accounts/{accountId}: ownerId (string, immutable), label (1..60, no account numbers), kind (enum), balance/debt (0..999999999999999), valuation_date ('' or YYYY-MM-DD), created_at (immutable), updated_at
+// - asset_holdings/{holdingId}: ownerId (string, immutable), account_id (immutable FK -> asset_accounts), name (1..120, no sensitive digits), symbol (0..24), quantity (0..999999999999), market_value/cost_basis (0..999999999999999), updated_at
+// - asset_snapshots/{snapshotDate}: ownerId (string, immutable), snapshot_date (YYYY-MM-DD == docId, immutable), total_assets/total_liabilities (>= 0), updated_at
+// - asset_payments/{paymentId}: ownerId (string, immutable), label (1..80, no sensitive digits), due_date (YYYY-MM-DD), amount (0..999999999999999), status ('scheduled'|'paid'), created_at (immutable), updated_at
+// - asset_imports/{importId}: ownerId (string, immutable), account_id (FK -> asset_accounts), valuation_date (YYYY-MM-DD), fingerprint (64 hex), row_count (1..5000), created_at (immutable)
+// - project_hub_projects/{projectId}: ownerId (string, immutable), id (== projectId, immutable), name (1..80), category (enum), summary (0..400), notes (0..3000), links (list <= 20), is_public (bool), created_at (immutable), updated_at
+// - project_hub_public/{projectId}: id (== projectId, immutable), name (1..80), category (enum), summary (0..400), links (list <= 20), created_at (immutable), updated_at (NO notes, NO ownerId, NO PII)
+// - dashboard_personal_sites/{userId}: ownerId (== userId, immutable), sites (list <= 100), updated_at
+// - dashboard_bookmarks/{userId}: ownerId (== userId, immutable), links (map <= 50 keys), usage (map <= 500 keys), links_updated_at, updated_at
+//
+// Access Matrix:
+// - Single verified owner (hsh3167@gmail.com with email_verified == true and ownerId == request.auth.uid) has full CRUD on private collections (asset_imports is append/delete-only: update denied).
+// - project_hub_public allows unauthenticated get/list for the explicit public portfolio catalog; create/update/delete restricted strictly to the verified owner.
+// - All other paths are denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner() {
+      return isAuthenticated()
+        && request.auth.token.email == 'hsh3167@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerResource() {
+      return isVerifiedOwner() && resource.data.ownerId == request.auth.uid;
+    }
+
+    function isOwnerRequest() {
+      return isVerifiedOwner() && request.resource.data.ownerId == request.auth.uid;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isIsoTimestamp(value) {
+      return value is string && value.size() >= 10 && value.size() <= 40;
+    }
+
+    function isDateString(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isOptionalDateString(value) {
+      return value is string && (value == '' || value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
+    function isSafeAmount(value) {
+      return value is number && value >= 0 && value <= 999999999999999;
+    }
+
+    function isSafeAggregate(value) {
+      return value is number && value >= 0 && value <= 99999999999999999;
+    }
+
+    function isValidProjectCategory(cat) {
+      return cat is string
+        && cat in ['robotics', 'mechanical', 'web', 'game', 'family', 'simulation', 'other'];
+    }
+
+    function ownsAccount(accountId) {
+      return accountId is string
+        && accountId.size() >= 1
+        && accountId.size() <= 128
+        && exists(/databases/$(database)/documents/asset_accounts/$(accountId))
+        && get(/databases/$(database)/documents/asset_accounts/$(accountId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidAssetAccount(data) {
+      return data.keys().hasAll(['ownerId', 'label', 'kind', 'balance', 'debt', 'valuation_date', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['ownerId', 'label', 'kind', 'balance', 'debt', 'valuation_date', 'created_at', 'updated_at'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 60
+        && !data.label.matches('.*[0-9][0-9 -]{5,}[0-9].*')
+        && data.kind is string && data.kind in ['bank', 'savings', 'brokerage', 'retirement', 'other']
+        && isSafeAmount(data.balance)
+        && isSafeAmount(data.debt)
+        && isOptionalDateString(data.valuation_date)
+        && isIsoTimestamp(data.created_at)
+        && isIsoTimestamp(data.updated_at);
+    }
+
+    function isValidAssetHolding(data) {
+      return data.keys().hasAll(['ownerId', 'account_id', 'name', 'symbol', 'quantity', 'market_value', 'cost_basis', 'updated_at'])
+        && data.keys().hasOnly(['ownerId', 'account_id', 'name', 'symbol', 'quantity', 'market_value', 'cost_basis', 'updated_at'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.account_id is string && data.account_id.size() >= 1 && data.account_id.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && !data.name.matches('.*[0-9][0-9 -]{7,}[0-9].*')
+        && data.symbol is string && data.symbol.size() <= 24
+        && data.symbol.matches('^[A-Za-z0-9._-]*$')
+        && data.quantity is number && data.quantity >= 0 && data.quantity <= 999999999999
+        && isSafeAmount(data.market_value)
+        && isSafeAmount(data.cost_basis)
+        && isIsoTimestamp(data.updated_at);
+    }
+
+    function isValidAssetSnapshot(data, snapshotDate) {
+      return data.keys().hasAll(['ownerId', 'snapshot_date', 'total_assets', 'total_liabilities', 'updated_at'])
+        && data.keys().hasOnly(['ownerId', 'snapshot_date', 'total_assets', 'total_liabilities', 'updated_at'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && isDateString(data.snapshot_date)
+        && data.snapshot_date == snapshotDate
+        && isSafeAggregate(data.total_assets)
+        && isSafeAggregate(data.total_liabilities)
+        && isIsoTimestamp(data.updated_at);
+    }
+
+    function isValidAssetPayment(data) {
+      return data.keys().hasAll(['ownerId', 'label', 'due_date', 'amount', 'status', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['ownerId', 'label', 'due_date', 'amount', 'status', 'created_at', 'updated_at'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && !data.label.matches('.*[0-9][0-9 -]{7,}[0-9].*')
+        && isDateString(data.due_date)
+        && isSafeAmount(data.amount)
+        && data.status is string && data.status in ['scheduled', 'paid']
+        && isIsoTimestamp(data.created_at)
+        && isIsoTimestamp(data.updated_at);
+    }
+
+    function isValidAssetImport(data, importId) {
+      return data.keys().hasAll(['ownerId', 'account_id', 'valuation_date', 'fingerprint', 'row_count', 'created_at'])
+        && data.keys().hasOnly(['ownerId', 'account_id', 'valuation_date', 'fingerprint', 'row_count', 'created_at'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.account_id is string && data.account_id.size() >= 1 && data.account_id.size() <= 128
+        && isDateString(data.valuation_date)
+        && data.fingerprint is string && data.fingerprint.matches('^[a-f0-9]{64}$')
+        && importId == data.account_id + '_' + data.valuation_date + '_' + data.fingerprint
+        && data.row_count is int && data.row_count >= 1 && data.row_count <= 5000
+        && isIsoTimestamp(data.created_at);
+    }
+
+    function isValidPrivateProject(data, projectId) {
+      return data.keys().hasAll(['ownerId', 'id', 'name', 'category', 'summary', 'notes', 'links', 'is_public', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['ownerId', 'id', 'name', 'category', 'summary', 'notes', 'links', 'is_public', 'created_at', 'updated_at'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.id is string && data.id == projectId && data.id.size() >= 1 && data.id.size() <= 90
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isValidProjectCategory(data.category)
+        && data.summary is string && data.summary.size() <= 400
+        && data.notes is string && data.notes.size() <= 3000
+        && data.links is list && data.links.size() <= 20
+        && data.is_public is bool
+        && isIsoTimestamp(data.created_at)
+        && isIsoTimestamp(data.updated_at);
+    }
+
+    function isValidPublicProject(data, projectId) {
+      return data.keys().hasAll(['id', 'name', 'category', 'summary', 'links', 'created_at', 'updated_at'])
+        && data.keys().hasOnly(['id', 'name', 'category', 'summary', 'links', 'created_at', 'updated_at'])
+        && data.id is string && data.id == projectId && data.id.size() >= 1 && data.id.size() <= 90
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isValidProjectCategory(data.category)
+        && data.summary is string && data.summary.size() <= 400
+        && data.links is list && data.links.size() <= 20
+        && isIsoTimestamp(data.created_at)
+        && isIsoTimestamp(data.updated_at);
+    }
+
+    function isValidPersonalSites(data, userId) {
+      return data.keys().hasAll(['ownerId', 'sites', 'updated_at'])
+        && data.keys().hasOnly(['ownerId', 'sites', 'updated_at'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.sites is list && data.sites.size() <= 100
+        && isIsoTimestamp(data.updated_at);
+    }
+
+    function isValidDashboardBookmarks(data, userId) {
+      return data.keys().hasAll(['ownerId', 'links', 'usage', 'links_updated_at', 'updated_at'])
+        && data.keys().hasOnly(['ownerId', 'links', 'usage', 'links_updated_at', 'updated_at'])
+        && data.ownerId is string && data.ownerId == userId
+        && data.links is map && data.links.keys().size() <= 50
+        && data.usage is map && data.usage.keys().size() <= 500
+        && isIsoTimestamp(data.links_updated_at)
+        && isIsoTimestamp(data.updated_at);
+    }
+
+    function canGetOwnerResource() {
+      return isVerifiedOwner() && (resource == null || resource.data.ownerId == request.auth.uid);
+    }
+
+    match /asset_accounts/{accountId} {
+      allow get: if canGetOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isOwnerRequest() && isValidAssetAccount(request.resource.data);
+      allow update: if isOwnerResource()
+        && isOwnerRequest()
+        && isValidAssetAccount(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'created_at']);
+      allow delete: if isOwnerResource();
+    }
+
+    match /asset_holdings/{holdingId} {
+      allow get: if canGetOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isOwnerRequest()
+        && isValidAssetHolding(request.resource.data)
+        && ownsAccount(request.resource.data.account_id);
+      allow update: if isOwnerResource()
+        && isOwnerRequest()
+        && isValidAssetHolding(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'account_id']);
+      allow delete: if isOwnerResource();
+    }
+
+    match /asset_snapshots/{snapshotDate} {
+      allow get: if canGetOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isOwnerRequest() && isValidAssetSnapshot(request.resource.data, snapshotDate);
+      allow update: if isOwnerResource()
+        && isOwnerRequest()
+        && isValidAssetSnapshot(request.resource.data, snapshotDate)
+        && areImmutableFieldsUnchanged(['ownerId', 'snapshot_date']);
+      allow delete: if isOwnerResource();
+    }
+
+    match /asset_payments/{paymentId} {
+      allow get: if canGetOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isOwnerRequest() && isValidAssetPayment(request.resource.data);
+      allow update: if isOwnerResource()
+        && isOwnerRequest()
+        && isValidAssetPayment(request.resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'created_at']);
+      allow delete: if isOwnerResource();
+    }
+
+    match /asset_imports/{importId} {
+      allow get: if canGetOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isOwnerRequest()
+        && isValidAssetImport(request.resource.data, importId)
+        && ownsAccount(request.resource.data.account_id);
+      allow update: if false;
+      allow delete: if isOwnerResource();
+    }
+
+    match /project_hub_projects/{projectId} {
+      allow get: if canGetOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isOwnerRequest() && isValidPrivateProject(request.resource.data, projectId);
+      allow update: if isOwnerResource()
+        && isOwnerRequest()
+        && isValidPrivateProject(request.resource.data, projectId)
+        && areImmutableFieldsUnchanged(['ownerId', 'id', 'created_at']);
+      allow delete: if isOwnerResource();
+    }
+
+    match /project_hub_public/{projectId} {
+      allow get, list: if true;
+      allow create: if isVerifiedOwner() && isValidPublicProject(request.resource.data, projectId);
+      allow update: if isVerifiedOwner()
+        && isValidPublicProject(request.resource.data, projectId)
+        && areImmutableFieldsUnchanged(['id', 'created_at']);
+      allow delete: if isVerifiedOwner();
+    }
+
+    match /dashboard_personal_sites/{userId} {
+      allow get: if isVerifiedOwner() && userId == request.auth.uid && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list: if isVerifiedOwner() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner() && userId == request.auth.uid && isValidPersonalSites(request.resource.data, userId);
+      allow update: if isVerifiedOwner() && userId == request.auth.uid
+        && resource.data.ownerId == request.auth.uid
+        && isValidPersonalSites(request.resource.data, userId)
+        && areImmutableFieldsUnchanged(['ownerId']);
+      allow delete: if isVerifiedOwner() && userId == request.auth.uid && resource.data.ownerId == request.auth.uid;
+    }
+
+    match /dashboard_bookmarks/{userId} {
+      allow get: if isVerifiedOwner() && userId == request.auth.uid && (resource == null || resource.data.ownerId == request.auth.uid);
+      allow list: if isVerifiedOwner() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner() && userId == request.auth.uid && isValidDashboardBookmarks(request.resource.data, userId);
+      allow update: if isVerifiedOwner() && userId == request.auth.uid
+        && resource.data.ownerId == request.auth.uid
+        && isValidDashboardBookmarks(request.resource.data, userId)
+        && areImmutableFieldsUnchanged(['ownerId']);
+      allow delete: if isVerifiedOwner() && userId == request.auth.uid && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}

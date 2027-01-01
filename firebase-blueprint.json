@@ -1,0 +1,173 @@
+{
+  "entities": {
+    "AssetAccount": {
+      "title": "Asset Account",
+      "description": "Owner-only financial account summary without raw account numbers.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "kind": { "type": "string", "enum": ["bank", "savings", "brokerage", "retirement", "other"] },
+        "balance": { "type": "number", "minimum": 0, "maximum": 999999999999999 },
+        "debt": { "type": "number", "minimum": 0, "maximum": 999999999999999 },
+        "valuation_date": { "type": "string", "maxLength": 10, "pattern": "^([0-9]{4}-[0-9]{2}-[0-9]{2})?$" },
+        "created_at": { "type": "string", "maxLength": 40 },
+        "updated_at": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "label", "kind", "balance", "debt", "valuation_date", "created_at", "updated_at"]
+    },
+    "AssetHolding": {
+      "title": "Asset Holding",
+      "description": "Owner-only security position linked to an AssetAccount.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "account_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "symbol": { "type": "string", "maxLength": 24, "pattern": "^[A-Za-z0-9._-]*$" },
+        "quantity": { "type": "number", "minimum": 0, "maximum": 999999999999 },
+        "market_value": { "type": "number", "minimum": 0, "maximum": 999999999999999 },
+        "cost_basis": { "type": "number", "minimum": 0, "maximum": 999999999999999 },
+        "updated_at": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "account_id", "name", "symbol", "quantity", "market_value", "cost_basis", "updated_at"]
+    },
+    "AssetSnapshot": {
+      "title": "Asset Snapshot",
+      "description": "Owner-only daily aggregate total assets and liabilities keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "snapshot_date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "total_assets": { "type": "number", "minimum": 0, "maximum": 99999999999999999 },
+        "total_liabilities": { "type": "number", "minimum": 0, "maximum": 99999999999999999 },
+        "updated_at": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "snapshot_date", "total_assets", "total_liabilities", "updated_at"]
+    },
+    "AssetPayment": {
+      "title": "Asset Payment",
+      "description": "Owner-only scheduled or paid housing/financial payment milestone.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "due_date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "amount": { "type": "number", "minimum": 0, "maximum": 999999999999999 },
+        "status": { "type": "string", "enum": ["scheduled", "paid"] },
+        "created_at": { "type": "string", "maxLength": 40 },
+        "updated_at": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "label", "due_date", "amount", "status", "created_at", "updated_at"]
+    },
+    "AssetImport": {
+      "title": "Asset Import Receipt",
+      "description": "Immutable owner-only import fingerprint preventing duplicate holdings uploads.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "account_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "valuation_date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "fingerprint": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "row_count": { "type": "integer", "minimum": 1, "maximum": 5000 },
+        "created_at": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "account_id", "valuation_date", "fingerprint", "row_count", "created_at"]
+    },
+    "ProjectHubProject": {
+      "title": "Private Project Record",
+      "description": "Owner-only full project record including private notes and all links.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 90 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["robotics", "mechanical", "web", "game", "family", "simulation", "other"] },
+        "summary": { "type": "string", "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 3000 },
+        "links": { "type": "array", "maxItems": 20 },
+        "is_public": { "type": "boolean" },
+        "created_at": { "type": "string", "maxLength": 40 },
+        "updated_at": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "id", "name", "category", "summary", "notes", "links", "is_public", "created_at", "updated_at"]
+    },
+    "ProjectHubPublic": {
+      "title": "Public Project Catalog Entry",
+      "description": "Explicitly approved public portfolio project with sanitized HTTPS links and no private notes or PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 90 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["robotics", "mechanical", "web", "game", "family", "simulation", "other"] },
+        "summary": { "type": "string", "maxLength": 400 },
+        "links": { "type": "array", "maxItems": 20 },
+        "created_at": { "type": "string", "maxLength": 40 },
+        "updated_at": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "name", "category", "summary", "links", "created_at", "updated_at"]
+    },
+    "PersonalSitesDoc": {
+      "title": "Personal Sites List",
+      "description": "Owner-only synced personal shortcut sites list keyed by owner UID.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "sites": { "type": "array", "maxItems": 100 },
+        "updated_at": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "sites", "updated_at"]
+    },
+    "DashboardBookmarksDoc": {
+      "title": "Dashboard Bookmarks Sync",
+      "description": "Owner-only synced bookmark library and usage counters keyed by owner UID.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "links": { "type": "object" },
+        "usage": { "type": "object" },
+        "links_updated_at": { "type": "string", "maxLength": 40 },
+        "updated_at": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["ownerId", "links", "usage", "links_updated_at", "updated_at"]
+    }
+  },
+  "firestore": {
+    "/asset_accounts/{accountId}": {
+      "schema": "AssetAccount",
+      "description": "Private owner-only financial accounts."
+    },
+    "/asset_holdings/{holdingId}": {
+      "schema": "AssetHolding",
+      "description": "Private owner-only investment holdings linked to an account."
+    },
+    "/asset_snapshots/{snapshotDate}": {
+      "schema": "AssetSnapshot",
+      "description": "Private owner-only daily aggregate asset snapshots."
+    },
+    "/asset_payments/{paymentId}": {
+      "schema": "AssetPayment",
+      "description": "Private owner-only payment schedule records."
+    },
+    "/asset_imports/{importId}": {
+      "schema": "AssetImport",
+      "description": "Private owner-only immutable import deduplication receipts."
+    },
+    "/project_hub_projects/{projectId}": {
+      "schema": "ProjectHubProject",
+      "description": "Private owner-only full project records with notes."
+    },
+    "/project_hub_public/{projectId}": {
+      "schema": "ProjectHubPublic",
+      "description": "Public read-only approved project catalog (no notes or PII)."
+    },
+    "/dashboard_personal_sites/{userId}": {
+      "schema": "PersonalSitesDoc",
+      "description": "Private owner-only personal site shortcuts."
+    },
+    "/dashboard_bookmarks/{userId}": {
+      "schema": "DashboardBookmarksDoc",
+      "description": "Private owner-only synced general bookmarks and usage counters."
+    }
+  }
+}

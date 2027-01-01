@@ -362,7 +362,7 @@
     ]).then(([module,config]) => {
       let connection = config.default;
       try {
-        const saved = localStorage.getItem("myspace.assets.public-config.v1");
+        const saved = localStorage.getItem("myspace.firebase.public-config.v1");
         if (saved) connection = JSON.parse(saved);
       } catch { /* Invalid saved config will be rejected by the shared validator. */ }
       cloud = new module.ProjectCloud(connection);
@@ -379,16 +379,38 @@
     }).catch(err => { cloudPromise = null; throw err; });
     return await cloudPromise;
   }
+  async function syncSignedInSession() {
+    items = await migrate();
+    await migratePersonalSites();
+    ready = true; cloudMessage = "Firebase 동기화 완료";
+    emitAuth();
+    void reloadPublic();
+    if (authDialog.open) authDialog.close();
+    refresh();
+  }
   // Only public, approved fields are retrieved before login.
   async function reloadPublic() {
     try {
       const client=await ensureCloud();
       const rows=(await client.listPublic()).map(clean).filter(Boolean);
-      publicItems=rows;
+      if (rows.length) publicItems=rows;
       if(!hasSession())items=publicItems;
       refresh();
     } catch {
       // A previously loaded safe list remains available while offline.
+    }
+  }
+  async function restoreSession() {
+    try {
+      const client = await ensureCloud();
+      const state = await client.initSession();
+      if (state === "authorized" && !hasSession() && !busy) {
+        busy = true;
+        try { await syncSignedInSession(); }
+        finally { busy = false; refresh(); }
+      }
+    } catch {
+      /* Offline or test environments stay in public mode. */
     }
   }
   // First successful login migrates locally saved projects without replacing newer
@@ -487,13 +509,26 @@
     emitAuth();
     refresh();
   }
+  function standaloneLoginUrl() {
+    try {
+      const u = new URL(window.location.href);
+      if (u.hostname === "127.0.0.1") u.hostname = "localhost";
+      return u.toString();
+    } catch {
+      return "./";
+    }
+  }
+  function isEmbeddedFrame() {
+    try { return window.self !== window.top; } catch { return true; }
+  }
   function promptLogin() {
     if (authDialog.open) return;
-    authDialog.innerHTML = '<form id="lab-login-form"><div class="lab-dialog-top"><span class="lab-overline">MY SPACE ACCOUNT</span><button class="lab-x" type="button" data-project-action="close-auth" aria-label="닫기">×</button></div>' +
-      '<h2>My Space 로그인</h2><p class="lab-muted">한 번 로그인하면 개인 프로젝트 편집과 내 자산 확인을 할 수 있습니다. 1시간 뒤 자동 로그아웃됩니다.</p>' +
-      '<label>이메일<input name="email" type="email" autocomplete="username" required></label>' +
-      '<label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>' +
-      '<p role="alert" class="lab-error" id="lab-auth-error"></p><div class="lab-dialog-actions"><button type="button" class="lab-secondary" data-project-action="close-auth">취소</button><button type="submit" class="lab-add">로그인</button></div></form>';
+    const embedded = isEmbeddedFrame();
+    authDialog.innerHTML = '<form id="lab-login-form"><div class="lab-dialog-top"><span class="lab-overline">MY SPACE ACCOUNT · FIREBASE AUTH</span><button class="lab-x" type="button" data-project-action="close-auth" aria-label="닫기">×</button></div>' +
+      '<h2>Google 계정으로 로그인</h2><p class="lab-muted">등록된 본인 Google 계정으로 로그인하면 개인 프로젝트 편집, 즐겨찾기 동기화, 내 자산 확인을 할 수 있습니다. 세션은 최대 1시간 유지됩니다.</p>' +
+      '<p role="alert" class="lab-error" id="lab-auth-error"></p>' +
+      '<p id="lab-auth-fallback" class="lab-muted"' + (embedded ? '' : ' hidden') + '><a href="' + el(standaloneLoginUrl()) + '" target="_blank" rel="noopener noreferrer">새 탭에서 열어 Google 로그인</a></p>' +
+      '<div class="lab-dialog-actions"><button type="button" class="lab-secondary" data-project-action="close-auth">취소</button><button type="submit" class="lab-add">Google 계정으로 로그인</button></div></form>';
     authDialog.showModal();
   }
   async function login(event) {
@@ -501,22 +536,19 @@
     if (busy) return;
     busy = true;
     const form = event.target, button = form.querySelector('[type="submit"]');
-    button.disabled = true; form.querySelector('#lab-auth-error').textContent = "";
-    const email=form.elements.email.value,password=form.elements.password.value;
-    form.elements.password.value = "";
+    const errEl = form.querySelector('#lab-auth-error');
+    const fallbackEl = form.querySelector('#lab-auth-fallback');
+    button.disabled = true; errEl.textContent = "";
     try {
       const client = await ensureCloud();
-      await client.login(email,password);
-      items = await migrate();
-      await migratePersonalSites();
-      ready = true; cloudMessage = "Supabase 동기화 완료";
-      emitAuth();
-      void reloadPublic();
-      if (authDialog.open) authDialog.close();
-      refresh();
+      await client.login(window);
+      if (client.state === "authorized") {
+        await syncSignedInSession();
+      }
     } catch(e) {
       cloudMessage = "동기화 실패";
-      form.querySelector('#lab-auth-error').textContent = e.message || "로그인 또는 동기화를 완료하지 못했습니다.";
+      errEl.textContent = e.message || "Google 로그인 또는 동기화를 완료하지 못했습니다.";
+      if (e?.needsStandaloneTab && fallbackEl) fallbackEl.hidden = false;
       if (cloud?.state === "authorized") cloud.lock();
     } finally { busy = false; button.disabled = false; refresh(); }
   }
@@ -527,24 +559,14 @@
       items=(await cloud.list()).map(clean).filter(Boolean);
       personalSites=cleanSites(await cloud.listPersonalSites());
       await reloadPublic();
-      cloudMessage="Supabase 최신 데이터";
+      cloudMessage="Firebase 최신 데이터";
     }
     catch(e) {cloudMessage="새로고침 실패: "+e.message;}
     finally {busy=false;refresh();}
   }
-  const isCategoryConstraintError = err => err?.code === "23514" || /23514|category_check|check constraint|입력 데이터 또는 기준일/i.test(String(err?.message || ""));
   async function writeCloudProject(mode, record) {
-    try {
-      await (mode === "update" ? cloud.update(record) : cloud.create(record));
-      return { legacyFallback: false };
-    } catch (err) {
-      if (isCategoryConstraintError(err) && Object.hasOwn(LEGACY_CATEGORY_FALLBACK, record.category)) {
-        const mapped = { ...record, category: LEGACY_CATEGORY_FALLBACK[record.category] };
-        await (mode === "update" ? cloud.update(mapped) : cloud.create(mapped));
-        return { legacyFallback: true };
-      }
-      throw err;
-    }
+    await (mode === "update" ? cloud.update(record) : cloud.create(record));
+    return { legacyFallback: false };
   }
   function mergeCuratedLinks(curatedLinks, existingLinks) {
     const merged = curatedLinks.map(l => ({ ...l }));
@@ -561,14 +583,14 @@
   async function syncGitHubProjects() {
     if (!hasSession()) { promptLogin(); return; }
     if (busy) return;
-    if (!window.confirm("GitHub 기준 " + GITHUB_PROJECTS().length + "개 프로젝트를 Supabase에 추가·갱신하고 빈 샘플(리프팅 모듈·AMR 동역학 시뮬레이션)을 정리할까요?\n기존 작업 메모, Drive/ChatGPT 링크, 비공개 프로젝트는 그대로 유지됩니다.")) return;
+    if (!window.confirm("GitHub 기준 " + GITHUB_PROJECTS().length + "개 프로젝트를 Firebase에 추가·갱신하고 빈 샘플(리프팅 모듈·AMR 동역학 시뮬레이션)을 정리할까요?\n기존 작업 메모, Drive/ChatGPT 링크, 비공개 프로젝트는 그대로 유지됩니다.")) return;
     busy = true;
     cloudMessage = "GitHub 프로젝트 목록을 반영하는 중...";
     refresh();
     try {
       const remote = (await cloud.list()).map(clean).filter(Boolean);
       const remoteById = new Map(remote.map(p => [p.id, p]));
-      let added = 0, updated = 0, removed = 0, keptWithNotes = 0, legacyCategories = false;
+      let added = 0, updated = 0, removed = 0, keptWithNotes = 0;
       for (const spec of GITHUB_PROJECTS()) {
         const existing = remoteById.get(spec.id);
         const record = clean({
@@ -580,8 +602,7 @@
           is_public: existing ? existing.is_public : true,
           links: mergeCuratedLinks(spec.links, existing?.links)
         });
-        const res = await writeCloudProject(existing ? "update" : "create", record);
-        if (res.legacyFallback) legacyCategories = true;
+        await writeCloudProject(existing ? "update" : "create", record);
         if (existing) updated++; else added++;
       }
       for (const retiredId of RETIRED_IDS) {
@@ -596,7 +617,6 @@
       const summary = "GitHub 목록 반영 완료 (추가 " + added + " · 갱신 " + updated + (removed ? " · 정리 " + removed : "") + ")";
       const extras = [];
       if (keptWithNotes) extras.push("메모가 있는 기존 항목 " + keptWithNotes + "개는 유지했습니다.");
-      if (legacyCategories) extras.push("게임·가족/교육 분류를 쓰려면 Supabase에서 007_github_projects_sync.sql 실행 후 다시 눌러 주세요.");
       cloudMessage = extras.length ? summary + " — " + extras.join(" ") : summary;
     } catch (e) {
       cloudMessage = "GitHub 목록 반영 실패: " + e.message;
@@ -707,9 +727,8 @@
     const record=clean({id,name,category,summary:form.elements.summary.value,notes:form.elements.notes.value,links,is_public:form.elements.is_public.checked});
     busy=true; const button=form.querySelector('[type="submit"]');button.disabled=true;
     try {
-      const res = await writeCloudProject(editing ? "update" : "create", record);
+      await writeCloudProject(editing ? "update" : "create", record);
       items = (await cloud.list()).map(clean).filter(Boolean);
-      if (res.legacyFallback) cloudMessage = "새 카테고리(게임·가족/교육)는 Supabase에서 007_github_projects_sync.sql 실행 후 적용됩니다. 기존 분류로 저장했습니다.";
       await reloadPublic();closeEdit();selected=id;refresh();detail(id);
     } catch(e) {form.querySelector("#lab-form-error").textContent="저장 실패: "+e.message;}
     finally {busy=false;button.disabled=false;refresh();}
@@ -731,7 +750,7 @@
     else if (action==="remove-link") btn.closest(".lab-link-row").remove();
     else if (action==="delete") {
       if (!hasSession()) {promptLogin();return;}
-      if (window.confirm("Supabase의 프로젝트와 연결된 메모·링크를 삭제하시겠습니까?")) {
+      if (window.confirm("Firebase의 프로젝트와 연결된 메모·링크를 삭제하시겠습니까?")) {
         void (async()=>{if(busy)return;busy=true;try {
           await cloud.remove(id);
           items=items.filter(p=>p.id!==id);await reloadPublic();closeEdit();refresh();
@@ -756,7 +775,7 @@
       if(!hasSession()) {
         // Legacy backup can be migrated at the next login, but not silently marked cloud-saved.
         localStorage.setItem(KEY,JSON.stringify(incoming));
-        cloudMessage="프로젝트 백업을 이 브라우저에 임시로 보관했습니다. Supabase 로그인 후 동기화됩니다.";
+        cloudMessage="프로젝트 백업을 이 브라우저에 임시로 보관했습니다. Firebase Google 로그인 후 동기화됩니다.";
         window.alert(cloudMessage);
         return;
       }
@@ -802,5 +821,6 @@
   };
   emitAuth();
   void reloadPublic();
+  void restoreSession();
 })();
 

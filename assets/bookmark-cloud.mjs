@@ -1,29 +1,30 @@
-// Cloud storage + merge rules for the general bookmark library (table: dashboard_bookmarks).
-// `client` is the signed-in AssetClient exposed by ProjectHub. All requests carry the owner's token; RLS limits rows to the owner.
+// Cloud storage + merge rules for the general bookmark library (collection: dashboard_bookmarks).
+// `client` is the signed-in AssetClient exposed by ProjectHub. Firestore Security Rules limit docs to the verified owner.
 
-const TABLE = 'dashboard_bookmarks';
+const COLLECTION = 'dashboard_bookmarks';
 
 export async function readBookmarks(client) {
-  const rows = await client.request(TABLE + '?select=links,usage,links_updated_at,updated_at');
-  if (!Array.isArray(rows)) throw new Error('즐겨찾기 동기화 응답을 확인할 수 없습니다.');
-  return rows[0] || null;
+  const doc = await client.getOwnerDoc(COLLECTION);
+  if (!doc) return null;
+  return {
+    links: doc.links && typeof doc.links === 'object' ? doc.links : {},
+    usage: doc.usage && typeof doc.usage === 'object' ? doc.usage : {},
+    links_updated_at: doc.links_updated_at || doc.updated_at || new Date(0).toISOString(),
+    updated_at: doc.updated_at || new Date(0).toISOString()
+  };
 }
 
 export async function writeBookmarks(client, { links, usage, linksUpdatedAt }) {
   const owner = client.session?.userId;
   if (!owner) throw new Error('먼저 본인 계정으로 로그인해 주세요.');
+  const now = new Date().toISOString();
   const body = {
-    links, usage,
+    links,
+    usage,
     links_updated_at: new Date(linksUpdatedAt || Date.now()).toISOString(),
-    updated_at: new Date().toISOString()
+    updated_at: now
   };
-  const existing = await client.request(TABLE + '?select=owner_id');
-  if (!Array.isArray(existing)) throw new Error('즐겨찾기 동기화 응답을 확인할 수 없습니다.');
-  const rows = existing.length
-    ? await client.request(TABLE + '?owner_id=eq.' + encodeURIComponent(owner), { method: 'PATCH', body })
-    : await client.request(TABLE, { method: 'POST', body });
-  if (!Array.isArray(rows) || rows.length !== 1) throw new Error('클라우드 저장을 확인하지 못했습니다.');
-  return rows[0];
+  return await client.setOwnerDoc(COLLECTION, owner, body);
 }
 
 /** Usage counts merge without conflicts: keep the larger count and the latest time per link. */

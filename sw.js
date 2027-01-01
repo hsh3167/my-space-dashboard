@@ -1,7 +1,7 @@
 'use strict';
 // Security-first Service Worker for My Space PWA.
-// Caches ONLY same-origin static UI shell files; never caches Supabase, Google OAuth/Drive,
-// password reset pages, non-GET requests, or authenticated API responses.
+// Caches ONLY same-origin static UI shell files; never caches Firebase Auth/Firestore,
+// Google OAuth/Drive, non-GET requests, or authenticated API responses.
 const CACHE_PREFIX = 'myspace-shell-';
 const CACHE_NAME = 'myspace-shell-dev';
 const STATIC_EXT = /\.(?:html|css|js|mjs|svg|png|webmanifest)$/i;

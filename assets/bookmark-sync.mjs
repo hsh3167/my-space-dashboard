@@ -23,7 +23,7 @@ function show(next, detail = '') {
   }[next];
   chip.querySelector('span').textContent = text;
   chip.title = next === 'error'
-    ? (detail || '동기화하지 못했습니다.') + ' Supabase에 006_dashboard_bookmarks.sql을 실행했는지 확인하세요.'
+    ? (detail || '동기화하지 못했습니다.') + ' Firebase 연결과 Firestore 보안 규칙을 확인하세요.'
     : next === 'off' ? '로그인하면 즐겨찾기와 자주 쓰는 링크가 다른 PC와 동기화됩니다.' : '클릭하면 지금 동기화합니다.';
 }
 
@@ -64,7 +64,7 @@ async function sync(mode = 'auto') {
     } catch (error) {
       const msg = error?.message || '동기화하지 못했습니다.';
       show('error', msg);
-      if (mode === 'manual') notifyUser(`동기화 실패: ${msg} (006_dashboard_bookmarks.sql 확인)`);
+      if (mode === 'manual') notifyUser(`동기화 실패: ${msg}`);
     } finally {
       running = null;
     }
